@@ -1,0 +1,32 @@
+<IfModule mod_negotiation.c>
+    Options -MultiViews -Indexes
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Pass Authorization / XSRF headers through to PHP
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-TOKEN}]
+
+    # Static assets live in /public and are served directly
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^public/ - [L]
+
+    # Everything else (including .env, vendor, storage, source files) goes
+    # through Laravel, so no project file is ever served directly.
+    RewriteRule ^index\.php$ - [L]
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Fallback hard block if mod_rewrite is ever disabled (also covers the backups in storage/app/backups)
+<FilesMatch "^(\.env.*|env\.backup|composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml|.*\.(md|sqlite|sqlite3|log|sql|gz|zip|bak))$">
+    Require all denied
+</FilesMatch>
+
+# Never serve version-control folders, even without mod_rewrite
+<IfModule mod_alias.c>
+    RedirectMatch 404 "/\.(git|svn|hg)(/|$)"
+</IfModule>

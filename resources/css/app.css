@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/*
+ * The app's pages are styled by public/css/app-ui.css, which also declares the
+ * self-hosted Baloo 2 / Poppins @font-face rules (files in public/fonts).
+ * These tokens mirror the WPSimplified "Daylight" palette for any Tailwind use.
+ */
+@theme {
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Baloo 2', ui-sans-serif, system-ui, sans-serif;
+    --color-paper: #F6F8F4;
+    --color-card: #FFFFFF;
+    --color-ink: #0B1F1A;
+    --color-muted: #43544E;
+    --color-subtle: #5F6F69;
+    --color-primary: #047857;
+    --color-teal: #0E7490;
+    --color-mint: #04D98B;
+    --color-error: #CA2323;
+}

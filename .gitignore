@@ -1,0 +1,48 @@
+*.log
+.DS_Store
+# Environment files (here and in IW-Timer/) hold secrets: only the *.example templates are tracked.
+.env
+.env.*
+!.env.example
+!.env.*.example
+# Database dumps, local databases and private keys.
+*.sql
+*.sqlite*
+*.pem
+*.key
+.phpactor.json
+.phpunit.result.cache
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/pail
+/vendor
+/IW-Timer/target/
+/IW-Timer/timer_config.json
+/IW-Timer/timer_history.json
+/IW-Timer/*.exe
+*.tsbuildinfo
+# Real business data stays on this computer: old invoice files and uploaded logos/signatures.
+/INV/
+/public/uploads/*
+!/public/uploads/.htaccess
+# AI agent files stay on this computer (they describe this machine's setup). php artisan boost:install recreates the Boost ones.
+/AGENTS.md
+/CLAUDE.md
+/boost.json
+/.ai-context/
+/.claude/
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+Thumbs.db
