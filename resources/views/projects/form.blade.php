@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="row justify-content-center">
-    <div class="col-lg-8" style="max-width: 780px;">
+    <div class="col-lg-8 project-form-col">
         <div class="card">
             <div class="card-header">{{ $project->exists ? 'Edit Project' : 'New Project' }}</div>
             <div class="card-body">
@@ -53,30 +53,30 @@
                         <label class="form-label req fw-semibold">Project Billing Type</label>
                         <div class="row g-2" id="billingTypeSelector">
                             <div class="col-md-4">
-                                <label class="card h-100 p-3 border cursor-pointer billing-card {{ old('billing_type', $project->billing_type ?? 'hourly') === 'hourly' ? 'border-primary bg-light' : '' }}" style="cursor: pointer;">
+                                <label class="card h-100 p-3 border cursor-pointer billing-card {{ old('billing_type', $project->billing_type ?? 'hourly') === 'hourly' ? 'border-primary bg-light' : '' }}">
                                     <div class="d-flex align-items-center gap-2 mb-1">
                                         <input type="radio" name="billing_type" value="hourly" class="form-check-input mt-0" {{ old('billing_type', $project->billing_type ?? 'hourly') === 'hourly' ? 'checked' : '' }} onchange="toggleBillingType(this.value)">
                                         <strong class="small">1. Hourly Billing</strong>
                                     </div>
-                                    <div class="small text-muted" style="font-size: 0.78rem;">Bill every tracked hour at a fixed hourly rate.</div>
+                                    <div class="billing-hint text-muted">Bill every tracked hour at a fixed hourly rate.</div>
                                 </label>
                             </div>
                             <div class="col-md-4">
-                                <label class="card h-100 p-3 border cursor-pointer billing-card {{ old('billing_type', $project->billing_type) === 'monthly_hours' ? 'border-primary bg-light' : '' }}" style="cursor: pointer;">
+                                <label class="card h-100 p-3 border cursor-pointer billing-card {{ old('billing_type', $project->billing_type) === 'monthly_hours' ? 'border-primary bg-light' : '' }}">
                                     <div class="d-flex align-items-center gap-2 mb-1">
                                         <input type="radio" name="billing_type" value="monthly_hours" class="form-check-input mt-0" {{ old('billing_type', $project->billing_type) === 'monthly_hours' ? 'checked' : '' }} onchange="toggleBillingType(this.value)">
                                         <strong class="small">2. Monthly Fixed Hours</strong>
                                     </div>
-                                    <div class="small text-muted" style="font-size: 0.78rem;">Fixed monthly fee for set hours (e.g. 20h/mo) + overtime rate.</div>
+                                    <div class="billing-hint text-muted">Fixed monthly fee for set hours (e.g. 20h/mo) + overtime rate.</div>
                                 </label>
                             </div>
                             <div class="col-md-4">
-                                <label class="card h-100 p-3 border cursor-pointer billing-card {{ old('billing_type', $project->billing_type) === 'fixed_cost' ? 'border-primary bg-light' : '' }}" style="cursor: pointer;">
+                                <label class="card h-100 p-3 border cursor-pointer billing-card {{ old('billing_type', $project->billing_type) === 'fixed_cost' ? 'border-primary bg-light' : '' }}">
                                     <div class="d-flex align-items-center gap-2 mb-1">
                                         <input type="radio" name="billing_type" value="fixed_cost" class="form-check-input mt-0" {{ old('billing_type', $project->billing_type) === 'fixed_cost' ? 'checked' : '' }} onchange="toggleBillingType(this.value)">
                                         <strong class="small">3. Fixed Cost</strong>
                                     </div>
-                                    <div class="small text-muted" style="font-size: 0.78rem;">Total fixed project cost. Track time to measure profit & efficiency.</div>
+                                    <div class="billing-hint text-muted">Total fixed project cost. Track time to measure profit & efficiency.</div>
                                 </label>
                             </div>
                         </div>
@@ -96,7 +96,7 @@
                         </div>
                     </div>
 
-                    <div id="fields_monthly_hours" class="billing-fields p-3 rounded mb-3 bg-light border" style="display: none;">
+                    <div id="fields_monthly_hours" class="billing-fields p-3 rounded mb-3 bg-light border" hidden>
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <label class="form-label req" for="p-monthly-fee">Monthly Retainer Fee (₹)</label>
@@ -125,7 +125,7 @@
                         </div>
                     </div>
 
-                    <div id="fields_fixed_cost" class="billing-fields p-3 rounded mb-3 bg-light border" style="display: none;">
+                    <div id="fields_fixed_cost" class="billing-fields p-3 rounded mb-3 bg-light border" hidden>
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label req" for="p-fixed-cost">Total Fixed Project Cost (₹)</label>
@@ -189,9 +189,9 @@
                         @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
 
-                    <div class="d-flex justify-content-between pt-2">
-                        <a href="{{ route('projects.index') }}" class="btn btn-outline-secondary">Cancel</a>
-                        <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Save Project</button>
+                    <div class="d-flex flex-wrap justify-content-between gap-2 pt-2">
+                        <a href="{{ route('projects.index') }}" class="btn btn-outline-secondary text-nowrap">Cancel</a>
+                        <button type="submit" class="btn btn-primary text-nowrap ms-auto"><i class="bi bi-check2"></i> Save Project</button>
                     </div>
                 </form>
             </div>
@@ -203,14 +203,14 @@
 <script>
 function toggleBillingType(type) {
     document.querySelectorAll('.billing-fields').forEach(function(el) {
-        el.style.display = 'none';
+        el.hidden = true;
         el.querySelectorAll('input, select').forEach(function(inp) {
             inp.disabled = true;
         });
     });
     var target = document.getElementById('fields_' + type);
     if (target) {
-        target.style.display = 'block';
+        target.hidden = false;
         target.querySelectorAll('input, select').forEach(function(inp) {
             inp.disabled = false;
         });

@@ -116,7 +116,7 @@
                                 <tr class="small text-muted">
                                     <th>Description</th>
                                     <th class="text-end">Tracked</th>
-                                    <th class="text-end" style="width: 8.5rem">Hours to bill</th>
+                                    <th class="text-end bill-hours-col">Hours to bill</th>
                                     <th class="text-end">Rate</th>
                                     <th class="text-end">Amount</th>
                                 </tr>

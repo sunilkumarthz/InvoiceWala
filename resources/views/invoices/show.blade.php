@@ -50,7 +50,7 @@
                             Once the client confirms, convert this proforma into the final invoice.<br>
                             It keeps the same number ({{ $proforma->number }}), client and items.
                         </p>
-                        <form method="POST" action="{{ route('invoices.convert', $proforma) }}" class="row g-2 justify-content-center text-start mx-auto" style="max-width: 520px">
+                        <form method="POST" action="{{ route('invoices.convert', $proforma) }}" class="row g-2 justify-content-center text-start mx-auto convert-form">
                             @csrf
                             <div class="col-sm-6">
                                 <label class="form-label" for="conv-po">PO number</label>

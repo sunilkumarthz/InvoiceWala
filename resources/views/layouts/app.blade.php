@@ -112,7 +112,7 @@
         <div class="modal-content">
             <div class="modal-body p-4">
                 <div class="d-flex gap-3">
-                    <span class="chip chip-red d-inline-flex align-items-center justify-content-center rounded-3 flex-none" style="width:40px;height:40px"><i class="bi bi-exclamation-triangle"></i></span>
+                    <span class="chip chip-lg chip-red"><i class="bi bi-exclamation-triangle"></i></span>
                     <div>
                         <h2 class="h6 fw-semibold mb-1" id="confirmTitle">Are you sure?</h2>
                         <p class="text-muted small mb-0" id="confirmText"></p>

@@ -7,7 +7,7 @@
 @endsection
 
 @section('content')
-<form class="d-flex gap-2 mb-3" method="GET" role="search" style="max-width: 460px">
+<form class="d-flex gap-2 mb-3 client-search" method="GET" role="search">
     <label class="visually-hidden" for="client-q">Search clients</label>
     <input id="client-q" type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Search by name, GSTIN, email or phone">
     <button class="btn btn-sm btn-dark px-3"><i class="bi bi-search"></i></button>
@@ -30,16 +30,20 @@
     @else
         <div class="table-responsive">
             <table class="table table-hover align-middle">
-                <thead><tr><th>Name</th><th class="hide-xs">State</th><th class="d-none d-lg-table-cell">GSTIN</th><th class="d-none d-md-table-cell">Contact</th><th class="text-center">Invoices</th><th class="text-end">Billed</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <thead><tr><th>Name</th><th class="d-none d-xl-table-cell">State</th><th class="d-none d-xl-table-cell">GSTIN</th><th class="d-none d-md-table-cell">Contact</th><th class="text-center hide-xs">Invoices</th><th class="text-end hide-xs">Billed</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                 @foreach ($clients as $client)
                     <tr data-href="{{ route('clients.show', $client) }}">
-                        <td><a href="{{ route('clients.show', $client) }}" class="row-link">{{ $client->name }}</a></td>
-                        <td class="hide-xs">{{ $client->state ?: '—' }}</td>
-                        <td class="small d-none d-lg-table-cell font-monospace">{{ $client->gstin ?: '—' }}</td>
+                        <td>
+                            <a href="{{ route('clients.show', $client) }}" class="row-link">{{ $client->name }}</a>
+                            {{-- Phones: invoice count and billed move under the name, so the row actions fit beside it. --}}
+                            <div class="cell-sub d-sm-none">{{ $client->invoices_count }} {{ \Illuminate\Support\Str::plural('invoice', $client->invoices_count) }} · <span class="tabular">₹{{ Money::inr($client->billed ?? 0) }}</span></div>
+                        </td>
+                        <td class="d-none d-xl-table-cell">{{ $client->state ?: '—' }}</td>
+                        <td class="small d-none d-xl-table-cell font-monospace">{{ $client->gstin ?: '—' }}</td>
                         <td class="small d-none d-md-table-cell">{{ $client->phone }}@if ($client->phone && $client->email)<br>@endif<span class="text-muted">{{ $client->email }}</span></td>
-                        <td class="text-center">{{ $client->invoices_count }}</td>
-                        <td class="text-end fw-semibold text-nowrap">₹{{ Money::inr($client->billed ?? 0) }}</td>
+                        <td class="text-center hide-xs">{{ $client->invoices_count }}</td>
+                        <td class="text-end fw-semibold text-nowrap hide-xs">₹{{ Money::inr($client->billed ?? 0) }}</td>
                         <td class="row-actions">
                             <a href="{{ route('invoices.create', ['client' => $client->id]) }}" class="btn btn-sm" title="New invoice" aria-label="New invoice for {{ $client->name }}"><i class="bi bi-file-earmark-plus"></i></a>
                             <a href="{{ route('clients.edit', $client) }}" class="btn btn-sm" title="Edit" aria-label="Edit {{ $client->name }}"><i class="bi bi-pencil"></i></a>

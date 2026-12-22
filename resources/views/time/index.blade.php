@@ -17,7 +17,7 @@
 
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2" data-time-toolbar>
         <div class="btn-group btn-group-sm">
             <a href="{{ route('time.index', array_merge(request()->query(), ['period' => 'week', 'date' => $period->start->toDateString()])) }}" class="btn {{ $period->type === 'week' ? 'btn-primary' : 'btn-outline-secondary' }}">Week</a>
             <a href="{{ route('time.index', array_merge(request()->query(), ['period' => 'month', 'date' => $period->start->toDateString()])) }}" class="btn {{ $period->type === 'month' ? 'btn-primary' : 'btn-outline-secondary' }}">Month</a>
@@ -114,55 +114,64 @@
     @else
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
+                {{-- Columns by width: phones show the project cell (task, date, duration and billing under it) and the
+                     actions; tablets add Date, Duration and Billable; ≥1200 the Task column; ≥1400 Source. --}}
                 <thead>
                     <tr class="small text-muted">
-                        <th>Date & Time</th>
+                        <th class="d-none d-md-table-cell">Date & Time</th>
                         <th>Project & Client</th>
-                        <th>Task</th>
-                        <th class="text-end">Duration</th>
-                        <th class="text-center">Billable</th>
-                        <th>Source</th>
-                        <th class="text-end">Actions</th>
+                        <th class="d-none d-xl-table-cell">Task</th>
+                        <th class="text-end d-none d-md-table-cell">Duration</th>
+                        <th class="text-center d-none d-md-table-cell">Billable</th>
+                        <th class="d-none d-xxl-table-cell">Source</th>
+                        <th><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($entries as $e)
+                        @php
+                            $entryDuration = Duration::clock($e->elapsedSeconds());
+                            $entryTimes = $e->started_at->format('H:i').' – '.($e->ended_at ? $e->ended_at->format('H:i') : 'running');
+                        @endphp
                         <tr>
-                            <td class="text-nowrap">
+                            <td class="text-nowrap d-none d-md-table-cell">
                                 <div class="fw-medium">{{ $e->started_at->format('d M Y') }}</div>
-                                <div class="small text-muted">{{ $e->started_at->format('H:i') }} – {{ $e->ended_at ? $e->ended_at->format('H:i') : 'running' }}</div>
+                                <div class="small text-muted">{{ $entryTimes }}</div>
                             </td>
                             <td>
                                 <a href="{{ route('projects.show', $e->project) }}" class="fw-medium text-dark text-decoration-none">{{ $e->project->name }}</a>
                                 <div class="small text-muted">{{ $e->project->client?->name }}</div>
+                                {{-- Below 1200px the task and notes sit under the project; phones also get the date, duration and billing. --}}
+                                <div class="small d-xl-none mt-1">
+                                    <div>{{ $e->task }}</div>
+                                    @if ($e->notes)<div class="text-muted">{{ $e->notes }}</div>@endif
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1 mt-1 d-md-none">
+                                    {{-- Date and times break apart only on the narrowest phones, so the cell fits at 320. --}}
+                                    <span class="cell-sub"><span class="text-nowrap">{{ $e->started_at->format('d M Y') }} ·</span> <span class="text-nowrap">{{ $entryTimes }}</span></span>
+                                    <strong class="small tabular text-nowrap">{{ $entryDuration }} h</strong>
+                                    @include('time._status', ['entry' => $e])
+                                </div>
                             </td>
-                            <td>
+                            <td class="d-none d-xl-table-cell">
                                 <div>{{ $e->task }}</div>
                                 @if ($e->notes)<div class="small text-muted">{{ $e->notes }}</div>@endif
                             </td>
-                            <td class="text-end fw-bold text-nowrap">{{ Duration::clock($e->elapsedSeconds()) }} h</td>
-                            <td class="text-center">
-                                @if ($e->isLocked())
-                                    <span class="badge bg-secondary-subtle text-secondary" title="Invoiced">Invoiced</span>
-                                @elseif ($e->billable)
-                                    <span class="badge bg-success-subtle text-success">Billable</span>
-                                @else
-                                    <span class="badge bg-light text-muted border">Non-billable</span>
-                                @endif
-                            </td>
-                            <td>
+                            <td class="text-end fw-bold text-nowrap d-none d-md-table-cell">{{ $entryDuration }} h</td>
+                            <td class="text-center d-none d-md-table-cell">@include('time._status', ['entry' => $e])</td>
+                            <td class="d-none d-xxl-table-cell">
                                 @if ($e->source === 'desktop')
                                     <span class="badge bg-info-subtle text-info border border-info-subtle"><i class="bi bi-windows me-1"></i> Desktop</span>
                                 @else
                                     <span class="badge bg-light text-secondary border">Web</span>
                                 @endif
                             </td>
-                            <td class="text-end">
+                            <td class="row-actions">
                                 @if (!$e->isLocked())
-                                    <a href="{{ route('time.edit', $e) }}" class="btn btn-sm btn-link text-muted p-0 me-2" title="Edit"><i class="bi bi-pencil"></i></a>
-                                    <form method="POST" action="{{ route('time.destroy', $e) }}" class="d-inline" onsubmit="return confirm('Delete this time entry?');">
+                                    <a href="{{ route('time.edit', $e) }}" class="btn btn-sm" title="Edit" aria-label="Edit time entry: {{ $e->task }}"><i class="bi bi-pencil"></i></a>
+                                    <form method="POST" action="{{ route('time.destroy', $e) }}" class="d-inline" data-confirm="{{ $entryDuration }} h on {{ $e->started_at->format('d M Y') }} for “{{ $e->task }}” will be removed." data-confirm-title="Delete this time entry?">
                                         @csrf @method('DELETE')
-                                        <button class="btn btn-sm btn-link text-danger p-0" title="Delete"><i class="bi bi-trash"></i></button>
+                                        <button class="btn btn-sm text-danger" title="Delete" aria-label="Delete time entry: {{ $e->task }}"><i class="bi bi-trash"></i></button>
                                     </form>
                                 @endif
                             </td>

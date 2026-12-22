@@ -127,10 +127,10 @@
         });
     });
 
-    // Show/hide a field based on a select value: <select data-toggle-target="#id" data-toggle-value="paid">
+    // Show/hide a field (its hidden attribute) based on a select value: <select data-toggle-target="#id" data-toggle-value="paid">
     document.querySelectorAll('select[data-toggle-target]').forEach(function (sel) {
         var target = document.querySelector(sel.dataset.toggleTarget);
-        var sync = function () { if (target) target.style.display = sel.value === sel.dataset.toggleValue ? '' : 'none'; };
+        var sync = function () { if (target) target.hidden = sel.value !== sel.dataset.toggleValue; };
         sel.addEventListener('change', sync);
         sync();
     });

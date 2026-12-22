@@ -39,9 +39,9 @@
     <form method="GET" class="d-flex gap-2" role="search">
         @if ($filter)<input type="hidden" name="show" value="{{ $filter }}">@endif
         <label class="visually-hidden" for="media-q">Search images</label>
-        <input id="media-q" type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Search by name" style="width: 200px">
+        <input id="media-q" type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm media-search" placeholder="Search by name">
         <label class="visually-hidden" for="media-sort">Sort</label>
-        <select id="media-sort" name="sort" class="form-select form-select-sm" style="width: auto" onchange="this.form.submit()">
+        <select id="media-sort" name="sort" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
             <option value="newest" @selected($sort === 'newest')>Newest first</option>
             <option value="name" @selected($sort === 'name')>Name A–Z</option>
         </select>

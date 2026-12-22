@@ -15,7 +15,7 @@
 
     <form method="GET" action="{{ route('projects.index') }}" class="d-flex gap-2">
         <input type="hidden" name="status" value="{{ $status }}">
-        <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Search projects…" style="max-width: 200px;">
+        <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm project-search" placeholder="Search projects…">
         <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i></button>
     </form>
 </div>

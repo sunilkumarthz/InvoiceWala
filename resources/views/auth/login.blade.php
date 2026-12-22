@@ -17,7 +17,7 @@
     <div class="mb-3">
         <label class="form-label" for="email">Email</label>
         <div class="input-group has-validation">
-            <span class="input-group-text bg-white"><i class="bi bi-envelope text-muted"></i></span>
+            <span class="input-group-text"><i class="bi bi-envelope text-muted"></i></span>
             <input type="email" id="email" name="email" value="{{ old('email') }}" maxlength="255"
                    class="form-control @error('email') is-invalid @enderror" required autofocus autocomplete="username" inputmode="email">
             @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -26,7 +26,7 @@
     <div class="mb-3">
         <label class="form-label" for="password">Password</label>
         <div class="input-group">
-            <span class="input-group-text bg-white"><i class="bi bi-lock text-muted"></i></span>
+            <span class="input-group-text"><i class="bi bi-lock text-muted"></i></span>
             <input type="password" id="password" name="password" maxlength="255" class="form-control @error('password') is-invalid @enderror" required autocomplete="current-password">
             <button type="button" class="btn btn-light pw-toggle" id="pwToggle" aria-label="Show password" title="Show password"><i class="bi bi-eye"></i></button>
         </div>

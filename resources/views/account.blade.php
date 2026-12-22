@@ -4,7 +4,7 @@
 @section('content')
 <form method="POST" action="{{ route('account.update') }}" novalidate>
     @csrf @method('PUT')
-    <div class="row g-3 mb-4" style="max-width: 980px;">
+    <div class="row g-3 mb-4 account-row">
         <div class="col-lg-6">
             <div class="card h-100">
                 <div class="card-header">Profile</div>
@@ -51,7 +51,7 @@
     </div>
 </form>
 
-<div class="row g-3" style="max-width: 980px;">
+<div class="row g-3 account-row">
     <div class="col-12">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">

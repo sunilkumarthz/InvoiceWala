@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="row justify-content-center">
-    <div class="col-lg-8" style="max-width: 680px;">
+    <div class="col-lg-8 time-form-col">
         <div class="card">
             <div class="card-header">{{ $entry->exists ? 'Edit Time Entry' : 'Log Time' }}</div>
             <div class="card-body">

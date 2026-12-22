@@ -6,7 +6,7 @@
 <form method="POST" action="{{ $client->exists ? route('clients.update', $client) : route('clients.store') }}" data-dirty-guard novalidate>
     @csrf
     @if ($client->exists) @method('PUT') @endif
-    <div class="card" style="max-width: 860px;">
+    <div class="card client-form-card">
         <div class="card-body row g-3">
             <div class="col-12">
                 <label class="form-label req" for="c-name">Name or company</label>

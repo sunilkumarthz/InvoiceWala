@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="text-center">
-    <div class="empty-icon mx-auto mb-3" style="display:flex"><i class="bi {{ $icon ?? 'bi-exclamation-circle' }}"></i></div>
+    <div class="error-icon d-flex mx-auto mb-3"><i class="bi {{ $icon ?? 'bi-exclamation-circle' }}"></i></div>
     <div class="text-muted small fw-semibold mb-1">Error {{ $code }}</div>
     <h1 class="h4 fw-bold mb-2">{{ $title }}</h1>
     <p class="text-muted mb-4">{{ $message }}</p>

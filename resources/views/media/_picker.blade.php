@@ -34,7 +34,7 @@ window.MediaPicker = (function () {
 
     function render(items) {
         if (!items.length) {
-            grid.innerHTML = '<div class="empty py-4" style="grid-column: 1 / -1"><div class="empty-icon"><i class="bi bi-images"></i></div><h3>No images found</h3><p class="small mb-0">Upload one with the button above.</p></div>';
+            grid.innerHTML = '<div class="empty picker-status py-4"><div class="empty-icon"><i class="bi bi-images"></i></div><h3>No images found</h3><p class="small mb-0">Upload one with the button above.</p></div>';
             return;
         }
         grid.innerHTML = items.map(function (m) {
@@ -49,7 +49,7 @@ window.MediaPicker = (function () {
     }
 
     function load() {
-        grid.innerHTML = '<div class="text-center text-muted py-5" style="grid-column: 1 / -1"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>';
+        grid.innerHTML = '<div class="picker-status text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>';
         fetch(listUrl + '?q=' + encodeURIComponent(search.value), { headers: { Accept: 'application/json' } })
             .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
             .then(function (j) { fail(''); render(j.data); })
@@ -72,7 +72,7 @@ window.MediaPicker = (function () {
         var fd = new FormData();
         fd.append('files[]', f);
         fail('');
-        grid.insertAdjacentHTML('afterbegin', '<div class="text-center text-muted py-4" style="grid-column: 1 / -1" id="pickerUploading"><span class="spinner-border spinner-border-sm me-2"></span>Uploading…</div>');
+        grid.insertAdjacentHTML('afterbegin', '<div class="picker-status text-center text-muted py-4" id="pickerUploading"><span class="spinner-border spinner-border-sm me-2"></span>Uploading…</div>');
         fetch(storeUrl, { method: 'POST', body: fd, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } })
             .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
             .then(function (res) {

@@ -3,6 +3,7 @@
     use App\Models\Invoice;
     $editing = $invoice->exists;
     $isGst = (bool) old('is_gst', $invoice->is_gst);
+    $isPaid = old('status', $invoice->status) === 'paid';
     $profileData = $profiles->mapWithKeys(fn ($p) => [$p->id => [
         'state' => $p->state, 'template' => $p->default_template, 'notes' => $p->default_notes,
         'terms' => $p->default_terms, 'bank' => $p->bank_details, 'gstin' => $p->gstin,
@@ -77,7 +78,7 @@
                             @foreach (Invoice::STATUSES as $k => $v)<option value="{{ $k }}" @selected(old('status', $invoice->status) === $k)>{{ $v }}</option>@endforeach
                         </select>
                     </div>
-                    <div class="col-md-3" id="paidWrap">
+                    <div class="col-md-3" id="paidWrap" @if (! $isPaid) hidden @endif>
                         <label class="form-label">Paid on</label>
                         <input type="date" name="paid_at" value="{{ old('paid_at', $invoice->paid_at?->format('Y-m-d')) }}" class="form-control">
                     </div>
@@ -95,13 +96,13 @@
                         <thead>
                         <tr>
                             <th>Description *</th>
-                            <th class="gst-col" style="width:100px">HSN/SAC</th>
-                            <th style="width:80px">Qty</th>
-                            <th style="width:110px">Rate (₹)</th>
-                            <th class="gst-col" style="width:78px">GST %</th>
-                            <th class="gst-col" style="width:72px">Cess %</th>
-                            <th class="text-end" style="width:110px">Amount</th>
-                            <th style="width:42px"></th>
+                            <th class="gst-col item-hsn">HSN/SAC</th>
+                            <th class="item-qty">Qty</th>
+                            <th class="item-rate">Rate (₹)</th>
+                            <th class="gst-col item-gst">GST %</th>
+                            <th class="cess-col item-cess">Cess %</th>
+                            <th class="text-end item-amount">Amount</th>
+                            <th class="item-remove"></th>
                         </tr>
                         </thead>
                         <tbody></tbody>
@@ -109,6 +110,7 @@
                 </div>
                 <div class="card-body pt-2">
                     <button type="button" class="btn btn-sm btn-outline-primary" id="addRow"><i class="bi bi-plus-lg"></i> Add item</button>
+                    <button type="button" class="btn btn-sm btn-link text-decoration-none" id="addCess" hidden><i class="bi bi-plus-lg"></i> Add cess</button>
                 </div>
             </div>
 
@@ -153,7 +155,7 @@
                         <option value="">— Select client —</option>
                         @foreach ($clients as $c)<option value="{{ $c->id }}" @selected(old('client_id', $invoice->client_id) == $c->id)>{{ $c->name }}</option>@endforeach
                     </select>
-                    <div id="clientInfo" class="small text-muted mt-2" style="white-space: pre-line"></div>
+                    <div id="clientInfo" class="small text-muted mt-2 text-pre-line"></div>
                 </div>
             </div>
 
@@ -166,7 +168,7 @@
                         <input class="form-check-input" type="checkbox" role="switch" name="is_gst" value="1" id="is_gst" @checked($isGst)>
                         <label class="form-check-label" for="is_gst">This is a GST invoice</label>
                     </div>
-                    <div id="gstFields">
+                    <div id="gstFields" @if (! $isGst) hidden @endif>
                         <label class="form-label small">Place of supply</label>
                         <select name="place_of_supply" id="place_of_supply" class="form-select form-select-sm">
                             <option value="">— Same as client state —</option>
@@ -178,7 +180,7 @@
             </div>
 
             {{-- Totals --}}
-            <div class="card mb-3 position-sticky totals-card" style="top: 80px;">
+            <div class="card mb-3 position-sticky totals-card">
                 <div class="card-body">
                     <table class="table table-sm mb-2">
                         <tr><td>Sub total</td><td class="text-end" id="tSub">0.00</td></tr>
@@ -229,7 +231,7 @@
         <td><input name="items[__i__][qty]" type="number" step="any" min="0" value="1" class="form-control form-control-sm num calc"></td>
         <td><input name="items[__i__][rate]" type="number" step="any" value="0" class="form-control form-control-sm num calc"></td>
         <td class="gst-col"><input name="items[__i__][gst_rate]" type="number" step="any" min="0" max="100" value="0" list="gstRates" class="form-control form-control-sm num calc"></td>
-        <td class="gst-col"><input name="items[__i__][cess_rate]" type="number" step="any" min="0" max="100" value="0" class="form-control form-control-sm num calc"></td>
+        <td class="cess-col"><input name="items[__i__][cess_rate]" type="number" step="any" min="0" max="100" value="0" class="form-control form-control-sm num calc"></td>
         <td class="text-end pt-3 amount">0.00</td>
         <td><button type="button" class="btn btn-sm btn-link text-danger remove" title="Remove"><i class="bi bi-trash"></i></button></td>
     </tr>
@@ -249,6 +251,8 @@
     const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
     const tbody = $('#itemsTable tbody');
     let idx = 0, numberTouched = editing;
+    // Cess % column: shown when an item already has cess, or after "Add cess". Stays until the page reloads.
+    let cessShown = initialItems.some(item => parseFloat(item.cess_rate) > 0);
 
     function addRow(data = {}) {
         const html = $('#rowTpl').innerHTML.replaceAll('__i__', idx++);
@@ -288,12 +292,14 @@
         $('#tSub').textContent = fmt(sub); $('#tCgst').textContent = fmt(cg); $('#tSgst').textContent = fmt(sg);
         $('#tIgst').textContent = fmt(ig); $('#tCess').textContent = fmt(cs); $('#tRound').textContent = fmt(round);
         $('#tTotal').textContent = '₹' + fmt(gross + round);
-        $$('.t-cgst,.t-sgst').forEach(e => e.style.display = mode === 'cgst_sgst' ? '' : 'none');
-        $('.t-igst').style.display = mode === 'igst' ? '' : 'none';
-        $('.t-cess').style.display = gst && cs > 0 ? '' : 'none';
-        $('.t-round').style.display = round !== 0 ? '' : 'none';
-        $$('.gst-col').forEach(e => e.style.display = gst ? '' : 'none');
-        $('#gstFields').style.display = gst ? '' : 'none';
+        $$('.t-cgst,.t-sgst').forEach(e => e.hidden = mode !== 'cgst_sgst');
+        $('.t-igst').hidden = mode !== 'igst';
+        $('.t-cess').hidden = !(gst && cs > 0);
+        $('.t-round').hidden = round === 0;
+        $$('.gst-col').forEach(e => e.hidden = !gst);
+        $$('.cess-col').forEach(e => e.hidden = !(gst && cessShown));
+        $('#addCess').hidden = !gst || cessShown;
+        $('#gstFields').hidden = !gst;
         $('#taxModeHint').textContent = mode === 'cgst_sgst' ? 'Intra-state supply: CGST + SGST' : (mode === 'igst' ? 'Inter-state supply: IGST' : 'Without GST');
     }
 
@@ -316,6 +322,13 @@
         if (btn) { if ($$('tr', tbody).length > 1) btn.closest('tr').remove(); recalc(); }
     });
     $('#addRow').addEventListener('click', () => addRow());
+    $('#addCess').addEventListener('click', () => {
+        cessShown = true;
+        recalc();
+        // The button hides itself: move focus to the new column so keyboard users carry on there.
+        const firstCess = tbody.querySelector('[name$="[cess_rate]"]');
+        (firstCess || $('#addRow')).focus();
+    });
     ['#is_gst', '#place_of_supply', '#round_off', '#client_id'].forEach(s => $(s).addEventListener('change', recalc));
     $('#client_id').addEventListener('change', showClient);
     $('#number').addEventListener('input', () => numberTouched = true);
@@ -364,8 +377,9 @@
         }
         recalc();
     });
-    $('#status').addEventListener('change', () => $('#paidWrap').style.display = $('#status').value === 'paid' ? '' : 'none');
-    $('#paidWrap').style.display = $('#status').value === 'paid' ? '' : 'none';
+    const syncPaid = () => { $('#paidWrap').hidden = $('#status').value !== 'paid'; };
+    $('#status').addEventListener('change', syncPaid);
+    syncPaid();
 
     // quick-add client
     $('#clientForm').addEventListener('submit', async e => {

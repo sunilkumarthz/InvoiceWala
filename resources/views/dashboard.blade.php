@@ -18,10 +18,10 @@
     $firstName = \Illuminate\Support\Str::of(auth()->user()->name)->before(' ');
     $max = max(1, max(array_column($monthly, 'total')));
     $cards = [
-        ['Billed in FY '.$fyLabel, $stats['fy_billed'], 'bi-graph-up-arrow', 'chip-orange', 'Invoices and tax invoices', route('invoices.index', ['from' => $fyStart])],
-        ['Received in FY '.$fyLabel, $stats['fy_received'], 'bi-cash-coin', 'chip-green', 'Marked as paid', route('invoices.index', ['status' => 'paid', 'from' => $fyStart])],
-        ['Outstanding', $stats['outstanding'], 'bi-hourglass-split', 'chip-blue', $stats['outstanding_count'].' unpaid '.\Illuminate\Support\Str::plural('invoice', $stats['outstanding_count']), route('invoices.index', ['status' => 'unpaid'])],
-        ['GST in FY '.$fyLabel, $stats['fy_tax'], 'bi-percent', 'chip-violet', 'CGST + SGST + IGST + cess', route('invoices.index', ['from' => $fyStart])],
+        ['Billed in FY '.$fyLabel, $stats['fy_billed'], 'bi-graph-up-arrow', 'Invoices and tax invoices', route('invoices.index', ['from' => $fyStart])],
+        ['Received in FY '.$fyLabel, $stats['fy_received'], 'bi-cash-coin', 'Marked as paid', route('invoices.index', ['status' => 'paid', 'from' => $fyStart])],
+        ['Outstanding', $stats['outstanding'], 'bi-hourglass-split', $stats['outstanding_count'].' unpaid '.\Illuminate\Support\Str::plural('invoice', $stats['outstanding_count']), route('invoices.index', ['status' => 'unpaid'])],
+        ['GST in FY '.$fyLabel, $stats['fy_tax'], 'bi-percent', 'CGST + SGST + IGST + cess', route('invoices.index', ['from' => $fyStart])],
     ];
 @endphp
 
@@ -33,11 +33,11 @@
 </div>
 
 <div class="row g-3 mb-4">
-    @foreach ($cards as [$label, $value, $icon, $chip, $hint, $href])
+    @foreach ($cards as [$label, $value, $icon, $hint, $href])
         <div class="col-sm-6 col-xl-3">
             <a href="{{ $href }}" class="card stat h-100">
                 <div class="card-body">
-                    <span class="chip {{ $chip }}"><i class="bi {{ $icon }}"></i></span>
+                    <span class="chip"><i class="bi {{ $icon }}"></i></span>
                     <div class="min-w-0">
                         <div class="label">{{ $label }}</div>
                         <div class="value">₹{{ Money::short($value) }}</div>
@@ -64,11 +64,11 @@
     <div class="tt-header">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div class="d-flex align-items-center gap-3">
-                <span class="chip" style="width: 44px; height: 44px; border-radius: 12px; background: rgba(4, 120, 87, 0.12); color: var(--brand); font-size: 1.35rem; display: inline-flex; align-items: center; justify-content: center;">
+                <span class="chip chip-lg">
                     <i class="bi bi-stopwatch-fill"></i>
                 </span>
                 <div>
-                    <h3 class="h5 fw-bold mb-0" style="font-family: var(--font-heading); letter-spacing: -0.01em;">Project Time Tracker</h3>
+                    <h3 class="h5 fw-bold mb-0">Project Time Tracker</h3>
                     <div class="small text-muted">
                         @if ($timeFilter === 'weekly')
                             <span class="badge bg-light text-dark border me-1">Week</span> {{ \Carbon\Carbon::parse($timeStart)->format('d M') }} – {{ \Carbon\Carbon::parse($timeEnd)->format('d M Y') }}
@@ -89,7 +89,7 @@
                 </div>
             @endif
 
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2 tt-actions">
                 <button type="button" class="btn btn-sm btn-gradient-brand shadow-sm" data-bs-toggle="modal" data-bs-target="#quickProjectModal"><i class="bi bi-plus-lg me-1"></i> New Project</button>
                 <a href="{{ route('time.index') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-up-right-square me-1"></i> Full Time Sheet</a>
                 <a href="{{ route('projects.index') }}" class="btn btn-sm btn-light border"><i class="bi bi-folder me-1"></i> Projects</a>
@@ -115,16 +115,16 @@
             </div>
 
             {{-- Custom Date Range --}}
-            <div class="col-auto d-flex align-items-center gap-1">
-                <span class="small text-muted fw-medium px-1">Dates:</span>
-                <input type="date" name="from" value="{{ request('from', $timeStart) }}" class="form-control form-control-sm" style="width: 135px; border-radius: 9999px;">
+            <div class="col-12 col-sm-auto d-flex align-items-center gap-1">
+                <span class="small text-muted fw-medium px-1 hide-xs">Dates:</span>
+                <input type="date" name="from" value="{{ request('from', $timeStart) }}" class="form-control form-control-sm tt-filter-date" aria-label="From date">
                 <span class="text-muted">–</span>
-                <input type="date" name="to" value="{{ request('to', $timeEnd) }}" class="form-control form-control-sm" style="width: 135px; border-radius: 9999px;">
+                <input type="date" name="to" value="{{ request('to', $timeEnd) }}" class="form-control form-control-sm tt-filter-date" aria-label="To date">
             </div>
 
             {{-- Project Wise Filter --}}
             <div class="col-sm-auto">
-                <select name="project_id" class="form-select form-select-sm" style="min-width: 190px; border-radius: 9999px;">
+                <select name="project_id" class="form-select form-select-sm tt-filter-project" aria-label="Project">
                     <option value="">All Projects</option>
                     @foreach ($allProjects as $p)
                         <option value="{{ $p->id }}" {{ (int) $selectedProjectId === $p->id ? 'selected' : '' }}>
@@ -145,11 +145,11 @@
 
     <div class="p-4">
         @if ($allProjects->isEmpty())
-            <div class="alert alert-light border border-success p-4 mb-4 rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background: #ffffff;">
+            <div class="tt-callout mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div class="d-flex align-items-center gap-3">
-                    <span class="chip chip-green" style="width: 48px; height: 48px; font-size: 1.4rem;"><i class="bi bi-folder-plus"></i></span>
+                    <span class="chip chip-lg"><i class="bi bi-folder-plus"></i></span>
                     <div>
-                        <h4 class="h5 fw-bold mb-1 text-dark" style="font-family: var(--font-heading);">Create your first project</h4>
+                        <h4 class="h5 fw-bold mb-1">Create your first project</h4>
                         <div class="small text-muted">Projects can be <strong>Hourly Billing</strong>, <strong>Monthly Fixed Hours</strong>, or <strong>Fixed Cost</strong>. Time tracking works across all models!</div>
                     </div>
                 </div>
@@ -161,33 +161,33 @@
         <div class="row g-3 mb-4">
             <div class="col-6 col-md-3">
                 <div class="tt-stat-card">
-                    <div class="chip-box chip-green"><i class="bi bi-clock-history"></i></div>
+                    <div class="chip-box"><i class="bi bi-clock-history"></i></div>
                     <div class="text-muted small fw-medium">Total Tracked</div>
-                    <div class="h3 fw-bold text-dark mb-0" style="font-family: var(--font-heading);">{{ $timeSummary['total_clock'] }} <span class="fs-6 fw-normal text-muted">hrs</span></div>
+                    <div class="h3 fw-bold mb-0 tt-stat-value">{{ $timeSummary['total_clock'] }} <span class="fs-6 fw-normal text-muted">hrs</span></div>
                     <div class="small text-muted mt-1">{{ $timeSummary['count'] }} {{ \Illuminate\Support\Str::plural('task', $timeSummary['count']) }} logged</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="tt-stat-card">
-                    <div class="chip-box" style="background: #ecfdf5; color: #059669;"><i class="bi bi-currency-rupee"></i></div>
+                    <div class="chip-box"><i class="bi bi-currency-rupee"></i></div>
                     <div class="text-muted small fw-medium">Billable Value</div>
-                    <div class="h3 fw-bold text-success mb-0" style="font-family: var(--font-heading);">₹{{ Money::inr($timeSummary['billable_amount']) }}</div>
+                    <div class="h3 fw-bold text-success mb-0 tt-stat-value">₹{{ Money::inr($timeSummary['billable_amount']) }}</div>
                     <div class="small text-muted mt-1">{{ $timeSummary['billable_clock'] }} hrs billable</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="tt-stat-card">
-                    <div class="chip-box" style="background: #e0f2fe; color: #0284c7;"><i class="bi bi-receipt"></i></div>
+                    <div class="chip-box"><i class="bi bi-receipt"></i></div>
                     <div class="text-muted small fw-medium">Unbilled (Ready)</div>
-                    <div class="h3 fw-bold text-primary mb-0" style="font-family: var(--font-heading);">₹{{ Money::inr($timeSummary['unbilled_amount']) }}</div>
+                    <div class="h3 fw-bold text-primary mb-0 tt-stat-value">₹{{ Money::inr($timeSummary['unbilled_amount']) }}</div>
                     <div class="small text-muted mt-1">{{ $timeSummary['unbilled_clock'] }} hrs to invoice</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="tt-stat-card">
-                    <div class="chip-box chip-blue"><i class="bi bi-folder2-open"></i></div>
+                    <div class="chip-box"><i class="bi bi-folder2-open"></i></div>
                     <div class="text-muted small fw-medium">Active Projects</div>
-                    <div class="h3 fw-bold text-dark mb-0" style="font-family: var(--font-heading);">{{ $timeByProject->count() }}</div>
+                    <div class="h3 fw-bold mb-0 tt-stat-value">{{ $timeByProject->count() }}</div>
                     <div class="small text-muted mt-1">with recorded time</div>
                 </div>
             </div>
@@ -196,7 +196,7 @@
         {{-- Project Wise Breakdown (Bento Cards) --}}
         @if ($timeByProject->isNotEmpty())
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h4 class="h6 fw-bold text-uppercase text-muted mb-0" style="font-size: 0.76rem; letter-spacing: 0.06em;">Project Progress & Utilization</h4>
+                <h4 class="h6 fw-bold text-uppercase text-muted mb-0 tt-section-title">Project Progress & Utilization</h4>
                 <span class="small text-muted">{{ $timeByProject->count() }} active {{ \Illuminate\Support\Str::plural('project', $timeByProject->count()) }}</span>
             </div>
             <div class="row g-3 mb-4">
@@ -209,20 +209,20 @@
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <div class="min-w-0">
                                     <div class="d-flex align-items-center gap-1 flex-wrap">
-                                        <a href="{{ route('projects.show', $proj) }}" class="fw-bold text-dark text-truncate text-decoration-none" style="font-family: var(--font-heading); font-size: 1.05rem;">
+                                        <a href="{{ route('projects.show', $proj) }}" class="fw-bold text-dark text-truncate text-decoration-none tt-proj-name">
                                             {{ $proj->name }}
                                         </a>
                                         @if ($proj->isHourly())
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.68rem;">Hourly</span>
+                                            <span class="badge tt-type">Hourly</span>
                                         @elseif ($proj->isMonthlyHours())
-                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.68rem;">Monthly ({{ $proj->monthly_hours }}h)</span>
+                                            <span class="badge tt-type">Monthly ({{ $proj->monthly_hours }}h)</span>
                                         @elseif ($proj->isFixedCost())
-                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle" style="font-size: 0.68rem;">Fixed Cost</span>
+                                            <span class="badge tt-type">Fixed Cost</span>
                                         @endif
                                     </div>
                                     <div class="small text-muted text-truncate">{{ $proj->client?->name ?? 'No client linked' }}</div>
                                 </div>
-                                <span class="badge bg-dark-subtle text-dark border px-2 py-1" style="font-variant-numeric: tabular-nums;">
+                                <span class="badge badge-soft tabular px-2 py-1">
                                     {{ \App\Support\Duration::clock($item['seconds']) }} h
                                 </span>
                             </div>
@@ -231,12 +231,12 @@
                             <div class="progress-track">
                                 @if ($proj->isMonthlyHours() && $proj->monthly_hours > 0)
                                     @php $mPct = min(100, round((($item['seconds'] / 3600) / $proj->monthly_hours) * 100)); @endphp
-                                    <div class="progress-fill-teal" style="width: {{ $mPct }}%"></div>
+                                    <div class="progress-fill" style="width: {{ $mPct }}%"></div>
                                 @elseif ($proj->isFixedCost() && $proj->budget_hours > 0)
                                     @php $bPct = min(100, round((($item['seconds'] / 3600) / $proj->budget_hours) * 100)); @endphp
-                                    <div class="progress-fill-indigo" style="width: {{ $bPct }}%"></div>
+                                    <div class="progress-fill" style="width: {{ $bPct }}%"></div>
                                 @else
-                                    <div class="progress-fill-emerald" style="width: {{ $item['percent'] }}%"></div>
+                                    <div class="progress-fill" style="width: {{ $item['percent'] }}%"></div>
                                 @endif
                             </div>
 
@@ -250,14 +250,14 @@
                                 @endif
 
                                 @if ($item['amount'] > 0)
-                                    <span class="fw-bold text-success fs-6" style="font-variant-numeric: tabular-nums;">₹{{ Money::inr($item['amount']) }}</span>
+                                    <span class="fw-bold text-success fs-6 tabular">₹{{ Money::inr($item['amount']) }}</span>
                                 @endif
                             </div>
 
                             @if ($item['unbilled_seconds'] > 0)
                                 <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
                                     <span class="small text-muted"><i class="bi bi-hourglass-split me-1"></i>{{ \App\Support\Duration::clock($item['unbilled_seconds']) }} unbilled</span>
-                                    <a href="{{ route('projects.invoice', $proj) }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                    <a href="{{ route('projects.invoice', $proj) }}" class="btn btn-sm btn-outline-primary">
                                         <i class="bi bi-receipt me-1"></i> Bill this
                                     </a>
                                 </div>
@@ -270,7 +270,7 @@
 
         {{-- Detailed Time Entries Table --}}
         <div class="d-flex justify-content-between align-items-center mb-2">
-            <h4 class="h6 fw-semibold text-uppercase text-muted mb-0" style="font-size: 0.75rem; letter-spacing: 0.05em;">Logged Time Entries</h4>
+            <h4 class="h6 fw-semibold text-uppercase text-muted mb-0 tt-section-title">Logged Time Entries</h4>
             @if ($timeEntries->isNotEmpty())
                 <a href="{{ route('time.export', request()->all()) }}" class="small text-decoration-none text-muted"><i class="bi bi-download me-1"></i> Export CSV</a>
             @endif
@@ -280,7 +280,7 @@
             <div class="text-center py-5 border rounded bg-light">
                 <i class="bi bi-clock display-6 text-muted mb-2 d-block"></i>
                 <h5 class="h6 fw-semibold">No time entries found for this period</h5>
-                <p class="small text-muted mb-3" style="max-width: 420px; margin: 0 auto;">
+                <p class="small text-muted mb-3 tt-empty-text">
                     Start tracking your project tasks using the <strong>IW-Timer</strong> Windows app or log your hours manually.
                 </p>
                 <div class="d-flex justify-content-center gap-2">
@@ -291,53 +291,58 @@
         @else
             <div class="table-responsive border rounded">
                 <table class="table table-hover align-middle mb-0">
+                    {{-- Columns by width: phones show the project cell (task, date, duration and status under it) and the
+                         actions; tablets add Date, Duration and Status; ≥1200 the Task column; ≥1400 Source. --}}
                     <thead class="table-light">
                         <tr class="small text-muted">
-                            <th>Date & Time</th>
+                            <th class="d-none d-md-table-cell">Date & Time</th>
                             <th>Project / Client</th>
-                            <th>Task & Notes</th>
-                            <th class="text-end">Duration</th>
-                            <th class="text-center">Status</th>
-                            <th>Source</th>
-                            <th class="text-end">Action</th>
+                            <th class="d-none d-xl-table-cell">Task & Notes</th>
+                            <th class="text-end d-none d-md-table-cell">Duration</th>
+                            <th class="text-center d-none d-md-table-cell">Status</th>
+                            <th class="d-none d-xxl-table-cell">Source</th>
+                            <th><span class="visually-hidden">Actions</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($timeEntries->take(15) as $entry)
+                            @php
+                                $entryDuration = \App\Support\Duration::clock($entry->elapsedSeconds());
+                                $entryTimes = $entry->started_at->format('H:i').' – '.($entry->ended_at ? $entry->ended_at->format('H:i') : 'Now');
+                            @endphp
                             <tr>
-                                <td class="text-nowrap">
+                                <td class="text-nowrap d-none d-md-table-cell">
                                     <div class="fw-medium">{{ $entry->started_at->format('d M Y') }}</div>
-                                    <div class="small text-muted">
-                                        {{ $entry->started_at->format('H:i') }} – {{ $entry->ended_at ? $entry->ended_at->format('H:i') : 'Now' }}
-                                    </div>
+                                    <div class="small text-muted">{{ $entryTimes }}</div>
                                 </td>
                                 <td>
                                     <a href="{{ route('projects.show', $entry->project) }}" class="fw-medium text-dark text-decoration-none">
                                         {{ $entry->project->name }}
                                     </a>
                                     <div class="small text-muted">{{ $entry->project->client?->name ?? '—' }}</div>
+                                    {{-- Below 1200px the task and note sit under the project; phones also get the date, duration and status. --}}
+                                    <div class="d-xl-none mt-1">
+                                        <div class="small fw-medium">{{ $entry->task }}</div>
+                                        @if ($entry->notes)
+                                            <div class="small text-muted tt-note">{{ $entry->notes }}</div>
+                                        @endif
+                                    </div>
+                                    {{-- Date and times break apart only below ~340px, so the cell fits at 320. --}}
+                                    <div class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1 mt-1 d-md-none">
+                                        <span class="cell-sub"><span class="text-nowrap">{{ $entry->started_at->format('d M Y') }} ·</span> <span class="text-nowrap">{{ $entryTimes }}</span></span>
+                                        <strong class="small tabular text-nowrap">{{ $entryDuration }} h</strong>
+                                        @include('time._status', ['showRunning' => true])
+                                    </div>
                                 </td>
-                                <td>
+                                <td class="d-none d-xl-table-cell">
                                     <div class="fw-medium">{{ $entry->task }}</div>
                                     @if ($entry->notes)
-                                        <div class="small text-muted text-truncate" style="max-width: 250px;">{{ $entry->notes }}</div>
+                                        <div class="small text-muted tt-note">{{ $entry->notes }}</div>
                                     @endif
                                 </td>
-                                <td class="text-end fw-bold text-nowrap">
-                                    {{ \App\Support\Duration::clock($entry->elapsedSeconds()) }} h
-                                </td>
-                                <td class="text-center">
-                                    @if ($entry->isRunning())
-                                        <span class="badge bg-success-subtle text-success">Running</span>
-                                    @elseif ($entry->isLocked())
-                                        <span class="badge bg-secondary-subtle text-secondary" title="On invoice {{ $entry->invoice?->number }}">Invoiced</span>
-                                    @elseif ($entry->billable)
-                                        <span class="badge bg-primary-subtle text-primary">Billable</span>
-                                    @else
-                                        <span class="badge bg-light text-muted border">Non-billable</span>
-                                    @endif
-                                </td>
-                                <td>
+                                <td class="text-end fw-bold text-nowrap d-none d-md-table-cell">{{ $entryDuration }} h</td>
+                                <td class="text-center d-none d-md-table-cell">@include('time._status', ['showRunning' => true])</td>
+                                <td class="d-none d-xxl-table-cell">
                                     @if ($entry->source === 'desktop')
                                         <span class="badge bg-info-subtle text-info border border-info-subtle" title="Tracked from IW-Timer Desktop App">
                                             <i class="bi bi-windows me-1"></i> Desktop
@@ -348,9 +353,9 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="text-end">
+                                <td class="row-actions">
                                     @if (!$entry->isLocked())
-                                        <a href="{{ route('time.edit', $entry) }}" class="btn btn-sm btn-link text-muted p-0 me-2" title="Edit"><i class="bi bi-pencil"></i></a>
+                                        <a href="{{ route('time.edit', $entry) }}" class="btn btn-sm" title="Edit" aria-label="Edit time entry: {{ $entry->task }}"><i class="bi bi-pencil"></i></a>
                                     @endif
                                 </td>
                             </tr>
@@ -385,20 +390,26 @@
                     <a href="{{ route('invoices.create') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> New invoice</a>
                 </div>
             @else
-                <div class="table-responsive">
+                {{-- Columns follow the card's width (CSS container query), not the screen's: see .recent-invoices in app-ui.css. --}}
+                <div class="table-responsive recent-invoices">
                     <table class="table table-hover align-middle mb-0">
-                        <thead><tr><th>Number</th><th>Client</th><th class="hide-xs">Date</th><th class="text-end">Total</th><th>Status</th></tr></thead>
+                        <thead><tr><th>Number</th><th class="ri-wide">Client</th><th class="ri-date">Date</th><th class="text-end">Total</th><th class="ri-wide">Status</th></tr></thead>
                         <tbody>
                         @foreach ($recent as $invoice)
                             <tr data-href="{{ route('invoices.show', $invoice) }}">
                                 <td>
-                                    <a href="{{ route('invoices.show', $invoice) }}" class="row-link">{{ $invoice->number }}</a>
+                                    <a href="{{ route('invoices.show', $invoice) }}" class="row-link text-nowrap">{{ $invoice->number }}</a>
+                                    {{-- Narrow card: the client moves under the number and the status under the total, so the row fits without scrolling. --}}
+                                    <div class="small ri-carry">{{ $invoice->buyer['name'] ?? $invoice->client->name }}</div>
                                     <div class="cell-sub">{{ $invoice->typeLabel() }}@if ($invoice->proforma) · <i class="bi bi-files"></i> with proforma @endif</div>
                                 </td>
-                                <td>{{ $invoice->buyer['name'] ?? $invoice->client->name }}</td>
-                                <td class="hide-xs text-nowrap">{{ $invoice->invoice_date->format('d M Y') }}</td>
-                                <td class="text-end fw-semibold text-nowrap">₹{{ Money::inr($invoice->total) }}</td>
-                                <td>@include('invoices._status')</td>
+                                <td class="ri-wide">{{ $invoice->buyer['name'] ?? $invoice->client->name }}</td>
+                                <td class="ri-date text-nowrap">{{ $invoice->invoice_date->format('d M Y') }}</td>
+                                <td class="text-end fw-semibold text-nowrap">
+                                    ₹{{ Money::inr($invoice->total) }}
+                                    <div class="ri-carry mt-1">@include('invoices._status')</div>
+                                </td>
+                                <td class="ri-wide">@include('invoices._status')</td>
                             </tr>
                         @endforeach
                         </tbody>
@@ -475,30 +486,30 @@
                         <label class="form-label req fw-semibold">Billing Model</label>
                         <div class="row g-2">
                             <div class="col-md-4">
-                                <label class="card p-2 border cursor-pointer h-100 qp-card border-primary bg-light" style="cursor: pointer;">
+                                <label class="card p-2 border cursor-pointer h-100 qp-card border-primary bg-light">
                                     <div class="d-flex align-items-center gap-2 mb-1">
                                         <input type="radio" name="billing_type" value="hourly" checked onchange="toggleQpBilling(this.value)">
                                         <strong class="small">1. Hourly Billing</strong>
                                     </div>
-                                    <div class="small text-muted" style="font-size: 0.74rem;">Bill per hour worked</div>
+                                    <div class="qp-hint text-muted">Bill per hour worked</div>
                                 </label>
                             </div>
                             <div class="col-md-4">
-                                <label class="card p-2 border cursor-pointer h-100 qp-card" style="cursor: pointer;">
+                                <label class="card p-2 border cursor-pointer h-100 qp-card">
                                     <div class="d-flex align-items-center gap-2 mb-1">
                                         <input type="radio" name="billing_type" value="monthly_hours" onchange="toggleQpBilling(this.value)">
                                         <strong class="small">2. Monthly Retainer</strong>
                                     </div>
-                                    <div class="small text-muted" style="font-size: 0.74rem;">Fixed monthly hours</div>
+                                    <div class="qp-hint text-muted">Fixed monthly hours</div>
                                 </label>
                             </div>
                             <div class="col-md-4">
-                                <label class="card p-2 border cursor-pointer h-100 qp-card" style="cursor: pointer;">
+                                <label class="card p-2 border cursor-pointer h-100 qp-card">
                                     <div class="d-flex align-items-center gap-2 mb-1">
                                         <input type="radio" name="billing_type" value="fixed_cost" onchange="toggleQpBilling(this.value)">
                                         <strong class="small">3. Fixed Cost</strong>
                                     </div>
-                                    <div class="small text-muted" style="font-size: 0.74rem;">Total project fee</div>
+                                    <div class="qp-hint text-muted">Total project fee</div>
                                 </label>
                             </div>
                         </div>
@@ -517,7 +528,7 @@
                         </div>
                     </div>
 
-                    <div id="qp_fields_monthly_hours" class="qp-field-group p-3 rounded bg-light border mb-3" style="display: none;">
+                    <div id="qp_fields_monthly_hours" class="qp-field-group p-3 rounded bg-light border mb-3" hidden>
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <label class="form-label req">Monthly Fee (₹)</label>
@@ -534,7 +545,7 @@
                         </div>
                     </div>
 
-                    <div id="qp_fields_fixed_cost" class="qp-field-group p-3 rounded bg-light border mb-3" style="display: none;">
+                    <div id="qp_fields_fixed_cost" class="qp-field-group p-3 rounded bg-light border mb-3" hidden>
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label req">Total Fixed Cost (₹)</label>
@@ -579,12 +590,12 @@
 <script>
 function toggleQpBilling(type) {
     document.querySelectorAll('.qp-field-group').forEach(function(el) {
-        el.style.display = 'none';
+        el.hidden = true;
         el.querySelectorAll('input, select').forEach(function(inp) { inp.disabled = true; });
     });
     var target = document.getElementById('qp_fields_' + type);
     if (target) {
-        target.style.display = 'block';
+        target.hidden = false;
         target.querySelectorAll('input, select').forEach(function(inp) { inp.disabled = false; });
     }
     document.querySelectorAll('.qp-card').forEach(function(card) {

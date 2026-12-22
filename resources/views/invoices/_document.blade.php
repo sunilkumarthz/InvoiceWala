@@ -51,7 +51,7 @@
                     @if ($doc->paid_at)<tr><td>Paid on</td><td>{{ $doc->paid_at->format('d M Y') }}</td></tr>@endif
                 </table>
                 @if ($doc->remarks)
-                    <div class="alert alert-light border small mt-3 mb-0" style="white-space: pre-line"><i class="bi bi-sticky me-1"></i>{{ $doc->remarks }}</div>
+                    <div class="alert alert-light border small mt-3 mb-0 text-pre-line"><i class="bi bi-sticky me-1"></i>{{ $doc->remarks }}</div>
                 @endif
             </div>
         </div>
@@ -67,7 +67,7 @@
                             @foreach (Invoice::STATUSES as $k => $v)<option value="{{ $k }}" @selected($doc->status === $k)>{{ $v }}</option>@endforeach
                         </select>
                     </div>
-                    <div class="col-6" id="paid-{{ $doc->id }}">
+                    <div class="col-6" id="paid-{{ $doc->id }}" @if ($doc->status !== 'paid') hidden @endif>
                         <label class="visually-hidden" for="paid-at-{{ $doc->id }}">Paid on</label>
                         <input type="date" name="paid_at" id="paid-at-{{ $doc->id }}" value="{{ ($doc->paid_at ?? today())->format('Y-m-d') }}" max="{{ today()->format('Y-m-d') }}" class="form-control form-control-sm" title="Paid on">
                     </div>

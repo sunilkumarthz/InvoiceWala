@@ -23,7 +23,7 @@
                 </div>
                 @if ($client->address)
                     <div class="section-title">Address</div>
-                    <div class="small mb-3" style="white-space: pre-line">{{ $client->address }}</div>
+                    <div class="small mb-3 text-pre-line">{{ $client->address }}</div>
                 @endif
                 <div class="section-title">Details</div>
                 <table class="table table-kv small mb-0">
@@ -39,13 +39,13 @@
         <div class="card mt-3">
             <div class="card-header d-flex justify-content-between align-items-center py-2">
                 <span class="fw-semibold small"><i class="bi bi-folder me-1 text-primary"></i> Projects ({{ $projects->count() }})</span>
-                <a href="{{ route('projects.create', ['client' => $client->id]) }}" class="btn btn-sm btn-link text-decoration-none p-0" style="font-size: 0.8rem;"><i class="bi bi-plus-lg"></i> Add</a>
+                <a href="{{ route('projects.create', ['client' => $client->id]) }}" class="btn btn-sm btn-link text-decoration-none p-0 client-projects-add"><i class="bi bi-plus-lg"></i> Add</a>
             </div>
             <div class="card-body p-2">
                 @if ($projects->isEmpty())
                     <div class="text-center py-3 text-muted small">
                         <div>No projects for this client yet.</div>
-                        <a href="{{ route('projects.create', ['client' => $client->id]) }}" class="btn btn-sm btn-outline-primary mt-2 py-0 px-2" style="font-size: 0.78rem;"><i class="bi bi-plus-lg me-1"></i> Add Project</a>
+                        <a href="{{ route('projects.create', ['client' => $client->id]) }}" class="btn btn-sm btn-outline-primary mt-2 py-0 px-2 client-projects-first"><i class="bi bi-plus-lg me-1"></i> Add Project</a>
                     </div>
                 @else
                     <div class="list-group list-group-flush">
@@ -53,7 +53,7 @@
                             <a href="{{ route('projects.show', $p) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-2 py-2 border-0 rounded mb-1">
                                 <div class="min-w-0">
                                     <div class="fw-semibold text-dark text-truncate small">{{ $p->name }}</div>
-                                    <div class="small text-muted" style="font-size: 0.72rem;">
+                                    <div class="small text-muted client-project-billing">
                                         @if ($p->isHourly())
                                             ₹{{ number_format($p->hourly_rate, 2) }}/hr
                                         @elseif ($p->isMonthlyHours())
