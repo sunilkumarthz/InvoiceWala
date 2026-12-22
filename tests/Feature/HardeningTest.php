@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Tests\Fixtures\InvoiceFixtureSeeder;
@@ -36,6 +37,38 @@ class HardeningTest extends TestCase
         $this->assertStringContainsString("object-src 'none'", $res->headers->get('Content-Security-Policy'));
 
         $this->getJson('/api/v1/me')->assertUnauthorized()->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_inline_scripts_run_only_with_this_requests_nonce(): void
+    {
+        $user = $this->user();
+        $nonces = [];
+
+        foreach ([route('dashboard'), route('invoices.preview', Invoice::first())] as $url) {
+            $res = $this->actingAs($user)->get($url)->assertOk();
+            $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9]{40})';/", $res->headers->get('Content-Security-Policy'));
+            preg_match("/'nonce-([A-Za-z0-9]{40})'/", $res->headers->get('Content-Security-Policy'), $m);
+            $nonces[] = $m[1];
+
+            preg_match_all('/<script\b(?![^>]*\bsrc=)[^>]*>/i', $res->getContent(), $inline);
+            $this->assertNotEmpty($inline[0], "$url has an inline script to check");
+            foreach ($inline[0] as $tag) {
+                $this->assertStringContainsString('nonce="'.$m[1].'"', $tag, "$url: $tag");
+            }
+        }
+
+        $this->assertNotSame($nonces[0], $nonces[1], 'each request gets its own nonce');
+    }
+
+    public function test_views_have_no_inline_handlers_javascript_links_or_scripts_without_nonce(): void
+    {
+        foreach (File::allFiles(resource_path('views')) as $file) {
+            $html = $file->getContents();
+            $name = $file->getRelativePathname();
+            $this->assertDoesNotMatchRegularExpression('/\son[a-z]+\s*=\s*["\']/i', $html, "$name: inline event handler (blocked by the CSP)");
+            $this->assertStringNotContainsStringIgnoringCase('javascript:', $html, "$name: javascript: link (blocked by the CSP)");
+            $this->assertDoesNotMatchRegularExpression('/<script\b(?![^>]*\b(src|nonce)=)[^>]*>/i', $html, "$name: inline <script> without nonce=\"{{ Vite::cspNonce() }}\"");
+        }
     }
 
     public function test_private_storage_has_no_download_or_upload_route(): void

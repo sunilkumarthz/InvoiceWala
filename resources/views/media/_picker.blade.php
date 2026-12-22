@@ -21,7 +21,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 window.MediaPicker = (function () {
     var modalEl = document.getElementById('mediaPicker'), grid = document.getElementById('pickerGrid'),
         search = document.getElementById('pickerSearch'), upload = document.getElementById('pickerUpload'),

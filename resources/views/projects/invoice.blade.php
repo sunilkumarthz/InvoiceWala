@@ -15,7 +15,7 @@
                 <form method="GET" action="{{ route('projects.invoice', $project) }}" id="options-form">
                     <div class="mb-3">
                         <label class="form-label" for="opt-profile">Business Profile</label>
-                        <select name="profile_id" id="opt-profile" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <select name="profile_id" id="opt-profile" class="form-select form-select-sm" data-autosubmit>
                             @foreach ($profiles as $p)
                                 <option value="{{ $p->id }}" {{ $options['profile_id'] == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
                             @endforeach
@@ -26,7 +26,7 @@
                         <label class="form-label" for="opt-cycle">Billing Cycle Starts On</label>
                         {{-- A new cycle day clears the dates, so the page opens on the cycle with the oldest unbilled time. --}}
                         <select name="cycle_day" id="opt-cycle" class="form-select form-select-sm"
-                                onchange="this.form.from.value = ''; this.form.to.value = ''; this.form.submit()">
+                                data-autosubmit data-autosubmit-clear="from to">
                             @foreach (\App\Support\BillingCycle::dayOptions() as $day => $label)
                                 <option value="{{ $day }}" {{ $options['cycle_day'] === $day ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
@@ -53,11 +53,11 @@
                         <div class="row g-2">
                             <div class="col-6">
                                 <label class="form-label small text-muted mb-1" for="opt-from">From</label>
-                                <input type="date" name="from" id="opt-from" value="{{ $options['from'] }}" class="form-control form-control-sm" onchange="this.form.submit()">
+                                <input type="date" name="from" id="opt-from" value="{{ $options['from'] }}" class="form-control form-control-sm" data-autosubmit>
                             </div>
                             <div class="col-6">
                                 <label class="form-label small text-muted mb-1" for="opt-to">To</label>
-                                <input type="date" name="to" id="opt-to" value="{{ $options['to'] }}" class="form-control form-control-sm" onchange="this.form.submit()">
+                                <input type="date" name="to" id="opt-to" value="{{ $options['to'] }}" class="form-control form-control-sm" data-autosubmit>
                             </div>
                         </div>
                         <div class="form-text">The middle button opens the current cycle. Pick any dates for a custom period.</div>
@@ -65,7 +65,7 @@
 
                     <div class="mb-3">
                         <label class="form-label" for="opt-grouping">Grouping</label>
-                        <select name="grouping" id="opt-grouping" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <select name="grouping" id="opt-grouping" class="form-select form-select-sm" data-autosubmit>
                             @foreach (\App\Support\TimeInvoice::GROUPING as $k => $lbl)
                                 <option value="{{ $k }}" {{ $options['grouping'] === $k ? 'selected' : '' }}>{{ $lbl }}</option>
                             @endforeach
@@ -74,16 +74,16 @@
 
                     <div class="mb-3">
                         <label class="form-label" for="opt-rate">{{ $project->isFixedCost() ? 'Project Fee / Cost (₹)' : ($project->isMonthlyHours() ? 'Retainer / Overtime Rate (₹)' : 'Hourly Rate (₹)') }}</label>
-                        <input type="number" step="0.01" min="0" name="rate" id="opt-rate" value="{{ $options['rate'] }}" class="form-control form-control-sm" onchange="this.form.submit()">
+                        <input type="number" step="0.01" min="0" name="rate" id="opt-rate" value="{{ $options['rate'] }}" class="form-control form-control-sm" data-autosubmit>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label" for="opt-hsn">HSN / SAC</label>
-                        <input type="text" name="hsn_sac" id="opt-hsn" value="{{ $options['hsn_sac'] }}" class="form-control form-control-sm" placeholder="e.g. 998314" onchange="this.form.submit()">
+                        <input type="text" name="hsn_sac" id="opt-hsn" value="{{ $options['hsn_sac'] }}" class="form-control form-control-sm" placeholder="e.g. 998314" data-autosubmit>
                     </div>
 
                     <div class="mb-3 form-check">
-                        <input type="checkbox" name="is_gst" value="1" id="opt-gst" class="form-check-input" {{ $options['is_gst'] ? 'checked' : '' }} onchange="this.form.submit()">
+                        <input type="checkbox" name="is_gst" value="1" id="opt-gst" class="form-check-input" {{ $options['is_gst'] ? 'checked' : '' }} data-autosubmit>
                         <label class="form-check-label" for="opt-gst">Apply GST ({{ rtrim(rtrim(number_format($options['gst_rate'], 2), '0'), '.') }}%)</label>
                     </div>
                 </form>
@@ -183,7 +183,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     // Recalculates line amounts and totals as hours are typed. The server repeats the same sums when saving.
     (function () {
         const inputs = document.querySelectorAll('[data-line-hours]');

@@ -1,5 +1,5 @@
 @if (! $forPdf)
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     // Shrink the A4 sheet to fit narrow windows / the preview frame (screen only, not print).
     (function () {
         function fit() {

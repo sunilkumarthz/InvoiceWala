@@ -67,7 +67,7 @@
                         <div class="fw-semibold"><i class="bi bi-key-fill me-1"></i> Your new API Token (Copy now):</div>
                         <div class="input-group">
                             <input type="text" id="plain-token-field" class="form-control font-monospace" value="{{ session('plain_token') }}" readonly>
-                            <button class="btn btn-outline-success" type="button" onclick="navigator.clipboard.writeText(document.getElementById('plain-token-field').value); this.innerText='Copied!';">Copy Token</button>
+                            <button class="btn btn-outline-success" type="button" data-copy-from="#plain-token-field">Copy Token</button>
                         </div>
                         <small class="text-muted">This token will NOT be shown again. Paste it in your IW-Timer Desktop App settings.</small>
                     </div>
@@ -100,7 +100,7 @@
                                     <td class="small text-muted">{{ $t->created_at->format('d M Y, H:i') }}</td>
                                     <td class="small text-muted">{{ $t->last_used_at ? $t->last_used_at->diffForHumans() : 'Never' }}</td>
                                     <td class="text-end">
-                                        <form method="POST" action="{{ route('account.tokens.destroy', $t) }}" onsubmit="return confirm('Revoke this token? The desktop app using it will be disconnected.');">
+                                        <form method="POST" action="{{ route('account.tokens.destroy', $t) }}" data-confirm-native="Revoke this token? The desktop app using it will be disconnected.">
                                             @csrf @method('DELETE')
                                             <button class="btn btn-link text-danger p-0 small text-decoration-none"><i class="bi bi-trash"></i> Revoke</button>
                                         </form>

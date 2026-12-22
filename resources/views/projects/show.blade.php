@@ -117,7 +117,7 @@
                             <td class="text-end">
                                 @if (!$e->isLocked())
                                     <a href="{{ route('time.edit', $e) }}" class="btn btn-sm btn-link text-muted p-0 me-2"><i class="bi bi-pencil"></i></a>
-                                    <form method="POST" action="{{ route('time.destroy', $e) }}" class="d-inline" onsubmit="return confirm('Delete this time entry?');">
+                                    <form method="POST" action="{{ route('time.destroy', $e) }}" class="d-inline" data-confirm-native="Delete this time entry?">
                                         @csrf @method('DELETE')
                                         <button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
                                     </form>

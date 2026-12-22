@@ -46,7 +46,7 @@
             <input type="hidden" name="period" value="{{ $period->type }}">
             <input type="hidden" name="date" value="{{ $period->start->toDateString() }}">
             <div class="col-sm-auto">
-                <select name="project_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                <select name="project_id" class="form-select form-select-sm" data-autosubmit>
                     <option value="">All Projects</option>
                     @foreach ($projects as $p)
                         <option value="{{ $p->id }}" {{ request('project_id') == $p->id ? 'selected' : '' }}>{{ $p->client?->name ? $p->client->name.' · ' : '' }}{{ $p->name }}</option>
@@ -54,7 +54,7 @@
                 </select>
             </div>
             <div class="col-sm-auto">
-                <select name="billing" class="form-select form-select-sm" onchange="this.form.submit()">
+                <select name="billing" class="form-select form-select-sm" data-autosubmit>
                     <option value="">All Billing</option>
                     @foreach (\App\Http\Controllers\TimeEntryController::BILLING_FILTERS as $k => $v)
                         <option value="{{ $k }}" {{ request('billing') === $k ? 'selected' : '' }}>{{ $v }}</option>

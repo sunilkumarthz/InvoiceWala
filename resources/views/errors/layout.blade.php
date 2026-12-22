@@ -9,7 +9,7 @@
     <p class="text-muted mb-4">{{ $message }}</p>
     <div class="d-flex gap-2 justify-content-center">
         @if (($code ?? 0) != 503)
-            <a href="javascript:history.back()" class="btn btn-light">Go back</a>
+            <a href="{{ url()->previous() }}" class="btn btn-light">Go back</a>
             <a href="{{ url('/') }}" class="btn btn-primary">{{ auth()->check() ? 'Dashboard' : 'Login' }}</a>
         @else
             <a href="{{ url()->current() }}" class="btn btn-primary">Try again</a>

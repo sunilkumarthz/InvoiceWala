@@ -180,7 +180,7 @@ sup { font-size: 60%; line-height: 0; vertical-align: super; }
 </div>
 @if (! $forPdf)
 <style>.footer.web { position: absolute; }</style>
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     // place footer at the bottom of the A4 sheet in browser preview
     document.addEventListener('DOMContentLoaded', function () {
         var f = document.getElementById('webfooter'); document.querySelector('.sheet').appendChild(f); f.style.display = 'block';

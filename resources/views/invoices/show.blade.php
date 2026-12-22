@@ -78,7 +78,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     // Live due date preview on the convert form (same rule as App\Support\DueDate).
     (function () {
         var date = document.getElementById('conv-date'), out = document.getElementById('conv-due');

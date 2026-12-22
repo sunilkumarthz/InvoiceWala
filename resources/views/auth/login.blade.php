@@ -38,7 +38,7 @@
     <button class="btn btn-primary w-100 py-2" id="loginBtn"><i class="bi bi-box-arrow-in-right me-1"></i> Sign in</button>
 </form>
 
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     (function () {
         var t = document.getElementById('pwToggle'), p = document.getElementById('password');
         t.addEventListener('click', function () {

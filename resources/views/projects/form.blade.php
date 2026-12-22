@@ -55,7 +55,7 @@
                             <div class="col-md-4">
                                 <label class="card h-100 p-3 border cursor-pointer billing-card {{ old('billing_type', $project->billing_type ?? 'hourly') === 'hourly' ? 'border-primary bg-light' : '' }}">
                                     <div class="d-flex align-items-center gap-2 mb-1">
-                                        <input type="radio" name="billing_type" value="hourly" class="form-check-input mt-0" {{ old('billing_type', $project->billing_type ?? 'hourly') === 'hourly' ? 'checked' : '' }} onchange="toggleBillingType(this.value)">
+                                        <input type="radio" name="billing_type" value="hourly" class="form-check-input mt-0" {{ old('billing_type', $project->billing_type ?? 'hourly') === 'hourly' ? 'checked' : '' }} data-billing-type>
                                         <strong class="small">1. Hourly Billing</strong>
                                     </div>
                                     <div class="billing-hint text-muted">Bill every tracked hour at a fixed hourly rate.</div>
@@ -64,7 +64,7 @@
                             <div class="col-md-4">
                                 <label class="card h-100 p-3 border cursor-pointer billing-card {{ old('billing_type', $project->billing_type) === 'monthly_hours' ? 'border-primary bg-light' : '' }}">
                                     <div class="d-flex align-items-center gap-2 mb-1">
-                                        <input type="radio" name="billing_type" value="monthly_hours" class="form-check-input mt-0" {{ old('billing_type', $project->billing_type) === 'monthly_hours' ? 'checked' : '' }} onchange="toggleBillingType(this.value)">
+                                        <input type="radio" name="billing_type" value="monthly_hours" class="form-check-input mt-0" {{ old('billing_type', $project->billing_type) === 'monthly_hours' ? 'checked' : '' }} data-billing-type>
                                         <strong class="small">2. Monthly Fixed Hours</strong>
                                     </div>
                                     <div class="billing-hint text-muted">Fixed monthly fee for set hours (e.g. 20h/mo) + overtime rate.</div>
@@ -73,7 +73,7 @@
                             <div class="col-md-4">
                                 <label class="card h-100 p-3 border cursor-pointer billing-card {{ old('billing_type', $project->billing_type) === 'fixed_cost' ? 'border-primary bg-light' : '' }}">
                                     <div class="d-flex align-items-center gap-2 mb-1">
-                                        <input type="radio" name="billing_type" value="fixed_cost" class="form-check-input mt-0" {{ old('billing_type', $project->billing_type) === 'fixed_cost' ? 'checked' : '' }} onchange="toggleBillingType(this.value)">
+                                        <input type="radio" name="billing_type" value="fixed_cost" class="form-check-input mt-0" {{ old('billing_type', $project->billing_type) === 'fixed_cost' ? 'checked' : '' }} data-billing-type>
                                         <strong class="small">3. Fixed Cost</strong>
                                     </div>
                                     <div class="billing-hint text-muted">Total fixed project cost. Track time to measure profit & efficiency.</div>
@@ -200,7 +200,7 @@
 </div>
 
 @push('head')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 function toggleBillingType(type) {
     document.querySelectorAll('.billing-fields').forEach(function(el) {
         el.hidden = true;
@@ -225,6 +225,10 @@ function toggleBillingType(type) {
         }
     });
 }
+
+document.addEventListener('change', function(e) {
+    if (e.target.matches('[data-billing-type]')) toggleBillingType(e.target.value);
+});
 
 document.addEventListener('DOMContentLoaded', function() {
     var checked = document.querySelector('input[name="billing_type"]:checked');

@@ -488,7 +488,7 @@
                             <div class="col-md-4">
                                 <label class="card p-2 border cursor-pointer h-100 qp-card border-primary bg-light">
                                     <div class="d-flex align-items-center gap-2 mb-1">
-                                        <input type="radio" name="billing_type" value="hourly" checked onchange="toggleQpBilling(this.value)">
+                                        <input type="radio" name="billing_type" value="hourly" checked data-qp-billing>
                                         <strong class="small">1. Hourly Billing</strong>
                                     </div>
                                     <div class="qp-hint text-muted">Bill per hour worked</div>
@@ -497,7 +497,7 @@
                             <div class="col-md-4">
                                 <label class="card p-2 border cursor-pointer h-100 qp-card">
                                     <div class="d-flex align-items-center gap-2 mb-1">
-                                        <input type="radio" name="billing_type" value="monthly_hours" onchange="toggleQpBilling(this.value)">
+                                        <input type="radio" name="billing_type" value="monthly_hours" data-qp-billing>
                                         <strong class="small">2. Monthly Retainer</strong>
                                     </div>
                                     <div class="qp-hint text-muted">Fixed monthly hours</div>
@@ -506,7 +506,7 @@
                             <div class="col-md-4">
                                 <label class="card p-2 border cursor-pointer h-100 qp-card">
                                     <div class="d-flex align-items-center gap-2 mb-1">
-                                        <input type="radio" name="billing_type" value="fixed_cost" onchange="toggleQpBilling(this.value)">
+                                        <input type="radio" name="billing_type" value="fixed_cost" data-qp-billing>
                                         <strong class="small">3. Fixed Cost</strong>
                                     </div>
                                     <div class="qp-hint text-muted">Total project fee</div>
@@ -587,7 +587,7 @@
 </div>
 
 @push('head')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 function toggleQpBilling(type) {
     document.querySelectorAll('.qp-field-group').forEach(function(el) {
         el.hidden = true;
@@ -608,6 +608,9 @@ function toggleQpBilling(type) {
         }
     });
 }
+document.addEventListener('change', function(e) {
+    if (e.target.matches('[data-qp-billing]')) toggleQpBilling(e.target.value);
+});
 document.addEventListener('DOMContentLoaded', function() {
     toggleQpBilling('hourly');
 });

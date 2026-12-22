@@ -250,7 +250,8 @@ After each deploy, run `php artisan optimize:clear` and then the cache commands 
 - Changing the login email or password needs the current password. A new password signs out every other device.
 - In production, passwords need at least 10 characters with letters and numbers.
 - API tokens are stored only as a hash. Revoke a token from **Account** to disconnect that computer.
-- Every response sends security headers, including a Content Security Policy that only allows this site's own files. Signed-in pages are never cached.
+- Every response sends security headers, including a Content Security Policy that only allows this site's own files. Scripts run only from this site's files or from inline scripts that carry the page's one-time nonce, so injected scripts, `onclick="..."` handlers and `javascript:` links are blocked. Signed-in pages are never cached.
+- The desktop app keeps its API token in the Windows Credential Manager (entry `api_token.com.wpsimplified.timekeeper`), not in a plain file. A token saved by an older version moves there on the first start. The app has its own Content Security Policy: only the scripts built into it run (no inline, injected or outside scripts, no `eval`). It may still connect to any http/https server, since you choose the server address.
 - Logos and signatures must be PNG, JPG or WebP under 2 MB. SVG is refused, files get random names, and `public/uploads` cannot run scripts.
 - The CSV export neutralises cells that start with `=`, `+`, `-` or `@`, so a client name cannot run a spreadsheet formula.
 - Filters and searches accept only expected values. Anything else is ignored.
@@ -265,6 +266,7 @@ Found a security problem? Email hello@wpsimplified.in instead of opening a publi
 - Code style: `vendor/bin/pint`.
 - Desktop tests, in `IW-Timer`: `npm test`, then `npx tsc --noEmit -p tsconfig.json` for the type check.
 - Desktop Rust tests, in `IW-Timer/src-tauri`: `cargo test`.
+- Desktop dev mode: `IW-Timer\dev-desktop.bat` (`npm run tauri dev`). It starts the Vite dev server on port 5173 and opens the app, which reloads when you change the React code. It uses the same local data and token as the installed app (same app identifier), so it talks to the server saved in **Settings**: point it at a test site before you try things out.
 
 ## Credits
 

@@ -4,14 +4,17 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Adds browser security headers to every response.
  *
- * The Content Security Policy allows only this site's own files. Inline
- * scripts and styles are still allowed because the views use them, but no
- * script, style, font or frame can be loaded from another site.
+ * The Content Security Policy allows only this site's own files. Scripts
+ * run only from this site or from an inline <script> that carries this
+ * request's nonce (nonce="{{ Vite::cspNonce() }}"): inline event handlers
+ * (onclick="...") and javascript: links are blocked. Inline styles are still
+ * allowed (data bars set their width inline).
  */
 class SecurityHeaders
 {
@@ -36,6 +39,9 @@ class SecurityHeaders
             return $response;
         }
 
+        // A fresh nonce for this request, set before the views render so their inline scripts can carry it.
+        $nonce = Vite::useCspNonce();
+
         $response = $next($request);
 
         $headers = [
@@ -46,7 +52,7 @@ class SecurityHeaders
             'Cross-Origin-Opener-Policy' => 'same-origin',
             'Content-Security-Policy' => implode('; ', [
                 "default-src 'self'",
-                "script-src 'self' 'unsafe-inline'",
+                "script-src 'self' 'nonce-{$nonce}'",
                 "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data: blob:",
                 "font-src 'self' data:",

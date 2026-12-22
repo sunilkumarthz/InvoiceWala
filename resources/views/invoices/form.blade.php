@@ -240,7 +240,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 (function () {
     const profiles = @json($profileData);
     const clients = @json($clientData);

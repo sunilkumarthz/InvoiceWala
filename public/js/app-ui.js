@@ -87,6 +87,33 @@
         });
     }
 
+    // Browser confirm before a form submits: <form data-confirm-native="Message">. Cancelling marks the submit as
+    // prevented, so the double-submit lock below leaves the button alone (as the old inline onsubmit did).
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (form.matches('form[data-confirm-native]') && !window.confirm(form.dataset.confirmNative)) e.preventDefault();
+    }, true);
+
+    // Submit the form as soon as a field changes: <select data-autosubmit>.
+    // data-autosubmit-clear="from to" empties those fields first (a new period replaces custom dates).
+    document.addEventListener('change', function (e) {
+        var field = e.target;
+        if (!field.matches('[data-autosubmit]') || !field.form) return;
+        (field.dataset.autosubmitClear || '').split(' ').forEach(function (name) {
+            if (name && field.form.elements[name]) field.form.elements[name].value = '';
+        });
+        field.form.submit();
+    });
+
+    // Copy a field's value: <button data-copy-from="#fieldId">; the button then says "Copied!".
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-copy-from]');
+        var field = btn && document.querySelector(btn.dataset.copyFrom);
+        if (!field) return;
+        navigator.clipboard.writeText(field.value);
+        btn.innerText = 'Copied!';
+    });
+
     // Prevent double submits: disable the submit button and show a spinner (POST forms only).
     document.addEventListener('submit', function (e) {
         var form = e.target;

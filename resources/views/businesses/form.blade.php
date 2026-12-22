@@ -158,7 +158,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 (function () {
     // Live preview of the next number, mirroring App\Support\InvoiceNumber.
     var fmt = document.getElementById('b-format'), next = document.getElementById('b-next'), out = document.getElementById('numberPreview');

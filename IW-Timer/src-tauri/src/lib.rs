@@ -1,4 +1,5 @@
 mod store;
+mod token;
 
 use store::{
     ApplyOp, Commit, LegacyImport, OutboxDiscard, OutboxFix, OutboxMove, OutboxView, Snapshot,
@@ -234,7 +235,10 @@ pub fn run() {
             outbox_mark_failed,
             outbox_fix,
             outbox_move,
-            outbox_discard
+            outbox_discard,
+            token::token_get,
+            token::token_set,
+            token::token_clear
         ])
         .run(tauri::generate_context!())
     {

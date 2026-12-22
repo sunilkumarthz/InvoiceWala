@@ -41,7 +41,7 @@
         <label class="visually-hidden" for="media-q">Search images</label>
         <input id="media-q" type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm media-search" placeholder="Search by name">
         <label class="visually-hidden" for="media-sort">Sort</label>
-        <select id="media-sort" name="sort" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+        <select id="media-sort" name="sort" class="form-select form-select-sm w-auto" data-autosubmit>
             <option value="newest" @selected($sort === 'newest')>Newest first</option>
             <option value="name" @selected($sort === 'name')>Name A–Z</option>
         </select>
@@ -146,7 +146,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 (function () {
     var form = document.getElementById('uploadForm'), input = document.getElementById('fileInput'), zone = document.getElementById('dropzone');
     var maxBytes = {{ \App\Support\MediaLibrary::MAX_KB }} * 1024, allowed = ['image/png', 'image/jpeg', 'image/webp'];
