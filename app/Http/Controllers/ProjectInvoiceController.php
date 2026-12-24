@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreProjectInvoiceRequest;
 use App\Models\Invoice;
 use App\Models\Profile;
 use App\Models\Project;
@@ -11,11 +12,13 @@ use App\Support\DueDate;
 use App\Support\Duration;
 use App\Support\InvoiceCalculator;
 use App\Support\TimeInvoice;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 /**
  * Bills a project's unbilled time: creates a draft invoice with hours × rate lines
@@ -26,7 +29,7 @@ use Illuminate\Validation\Rule;
  */
 class ProjectInvoiceController extends Controller
 {
-    public function create(Request $request, Project $project)
+    public function create(Request $request, Project $project): View|RedirectResponse
     {
         $project->load('client', 'profile');
         $profiles = Profile::orderBy('name')->get();
@@ -34,6 +37,8 @@ class ProjectInvoiceController extends Controller
             return redirect()->route('businesses.create')->with('error', 'Create a business profile first.');
         }
 
+        $selection = $request->old('entry_ids', $request->query('entry_ids'));
+        $hasSelection = $project->isHourly() && ($selection !== null || $request->query->has('entry_ids'));
         $request->query->replace(array_filter($request->query->all(), 'is_scalar'));
         $profile = $profiles->firstWhere('id', $request->integer('profile_id'))
             ?? $profiles->firstWhere('id', $project->profile_id) ?? $profiles->first();
@@ -45,12 +50,13 @@ class ProjectInvoiceController extends Controller
         if ($to < $from) {
             $to = $from;
         }
+        $grouping = (string) $request->query('grouping');
         $options = [
             'profile_id' => $profile->id,
             'cycle_day' => $cycleDay,
             'from' => $from,
             'to' => $to,
-            'grouping' => array_key_exists((string) $request->query('grouping'), TimeInvoice::GROUPING) ? $request->query('grouping') : 'task',
+            'grouping' => $project->isHourly() ? 'project' : (isset(TimeInvoice::GROUPING[$grouping]) ? $grouping : 'task'),
             'rate' => is_numeric($request->query('rate')) ? max(0, (float) $request->query('rate')) : $project->hourly_rate,
             'is_gst' => $request->has('rate') ? $request->boolean('is_gst') : filled($profile->gstin),
             'gst_rate' => is_numeric($request->query('gst_rate')) ? min(100, max(0, (float) $request->query('gst_rate'))) : 18,
@@ -58,20 +64,36 @@ class ProjectInvoiceController extends Controller
             'invoice_date' => $this->date($request->query('invoice_date')) ?? today()->toDateString(),
         ];
 
-        $entries = $this->unbilledEntries($project, $options['from'], $options['to'])->get();
-        $lines = TimeInvoice::lines($project, $entries, $options['grouping'], $options['rate'], $options['hsn_sac'], $options['is_gst'] ? $options['gst_rate'] : 0);
+        $range = $this->entriesInRange($project, $from, $to);
+        $logs = $project->isHourly() ? $range->with('invoice:id,number')->get() : null;
+        $available = $logs !== null ? $logs->filter->canBeBilled()->values() : $range->unbilled()->get();
+        $entries = $available;
+        $selectionChanged = false;
+        if ($hasSelection) {
+            $ids = explode(',', is_string($selection) ? $selection : '');
+            $entries = $available->only($ids);
+            $selectionChanged = $entries->count() !== count($ids);
+            $options['entry_ids'] = $entries->implode('id', ',');
+        }
+
+        $lines = $this->invoiceLines($project, $entries, $options);
         $calc = InvoiceCalculator::calculate($lines, $options['is_gst'], $profile->state, $project->client->state);
+        $totals = $calc['totals'];
+        $totals['tax_total'] = $totals['cgst_total'] + $totals['sgst_total'] + $totals['igst_total'];
         $cycle = BillingCycle::containing($cycleDay, $from);
 
         return view('projects.invoice', [
             'project' => $project,
             'profiles' => $profiles,
             'options' => $options,
+            'logs' => $logs,
+            'selectionChanged' => $selectionChanged,
+            'availableCount' => $available->count(),
             'entries' => $entries,
             'lines' => $lines,
-            'totals' => $calc['totals'],
+            'totals' => $totals,
             'seconds' => array_sum(array_column($lines, 'seconds')),
-            'fingerprint' => TimeInvoice::fingerprint($entries),
+            'fingerprint' => TimeInvoice::fingerprint($available),
             'cycle' => $cycle,
             'cycleLinks' => [
                 'previous' => $this->cycleUrl($project, $options, $cycle->previous()),
@@ -81,47 +103,45 @@ class ProjectInvoiceController extends Controller
                     ? $this->cycleUrl($project, $options, $defaultCycle) : null,
             ],
             'isWholeCycle' => $cycle->matches($from, $to),
-            'outsideRange' => $project->timeEntries()->unbilled()->count() - $entries->count(),
+            'outsideRange' => $project->timeEntries()->unbilled()->count() - $available->count(),
         ]);
     }
 
-    public function store(Request $request, Project $project)
+    public function store(StoreProjectInvoiceRequest $request, Project $project): RedirectResponse
     {
-        $data = $request->validate([
-            'profile_id' => ['required', 'integer', 'exists:profiles,id'],
-            'from' => ['required', 'date_format:Y-m-d'],
-            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'grouping' => ['required', Rule::in(array_keys(TimeInvoice::GROUPING))],
-            'rate' => ['required', 'numeric', 'min:0', 'max:9999999999'],
-            'is_gst' => ['boolean'],
-            'gst_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'hsn_sac' => ['nullable', 'string', 'max:20'],
-            'invoice_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
-            'hours' => ['nullable', 'array', 'max:2000'],
-            'hours.*' => ['nullable', 'numeric', 'min:0', 'max:99999'],
-            'fingerprint' => ['nullable', 'string', 'size:64'],
-        ], [
-            'hours.*.numeric' => 'Hours must be a number, for example 12.5.',
-            'hours.*.min' => 'Hours cannot be negative.',
-            'hours.*.max' => 'Hours cannot be more than 99999.',
-        ]);
+        $data = $request->validated();
         $isGst = $request->boolean('is_gst');
 
         $result = DB::transaction(function () use ($project, $data, $isGst): Invoice|string {
             $project->load('client');
             $profile = Profile::lockForUpdate()->findOrFail($data['profile_id']);
-            $entries = $this->unbilledEntries($project, $data['from'], $data['to'])->lockForUpdate()->get();
+            // Logs can be toggled without a page load. Verify the same pool the picker showed.
+            $available = $this->entriesInRange($project, $data['from'], $data['to'])->unbilled()->lockForUpdate()->get();
+            $ids = isset($data['entry_ids']) ? explode(',', $data['entry_ids']) : null;
+            $entries = $ids === null ? $available : $available->only($ids);
+            if ($ids !== null && $entries->count() !== count($ids)) {
+                return 'Some selected logs are no longer available. Check the selection before billing.';
+            }
             if ($entries->isEmpty()) {
                 return 'There is no unbilled time for this project between those dates.';
             }
             // The page showed other time than there is now (a sync arrived, or a second tab billed it).
-            if (filled($data['fingerprint'] ?? null) && ! hash_equals(TimeInvoice::fingerprint($entries), $data['fingerprint'])) {
+            if (filled($data['fingerprint'] ?? null) && ! hash_equals(TimeInvoice::fingerprint($available), $data['fingerprint'])) {
                 return 'The tracked time for these dates changed after this page was opened. Check the lines again, then create the invoice.';
             }
 
             $date = Carbon::createFromFormat('!Y-m-d', $data['invoice_date']);
-            $lines = TimeInvoice::lines($project, $entries, $data['grouping'], (float) $data['rate'], $data['hsn_sac'] ?? null, $isGst ? (float) ($data['gst_rate'] ?? 0) : 0);
-            $lines = TimeInvoice::withHours($lines, $data['hours'] ?? []);
+            $lines = $this->invoiceLines($project, $entries, $data);
+            if ($project->isHourly()) {
+                $edits = $data['durations'] ?? $data['hours'] ?? [];
+                if (array_diff(array_keys($edits), [$lines[0]['key']])) {
+                    return 'The billing format changed. Review the total hours before creating the invoice.';
+                }
+                $lines[0]['description'] = $data['description'] ?? $lines[0]['description'];
+            }
+            if (isset($data['hours'])) {
+                $lines = TimeInvoice::withHours($lines, $data['hours']);
+            }
             $place = $isGst ? $project->client->state : null;
             $calc = InvoiceCalculator::calculate($lines, $isGst, $profile->state, $place);
             $type = $isGst ? 'tax_invoice' : 'invoice';
@@ -140,7 +160,13 @@ class ProjectInvoiceController extends Controller
                 'notes' => $profile->default_notes,
                 'terms' => $profile->default_terms,
                 'bank_details' => $profile->bank_details,
-                'remarks' => $this->remarks($project, $entries, $lines, $data['from'], $data['to']),
+                'remarks' => $this->remarks(
+                    $project,
+                    $entries,
+                    $lines,
+                    $ids === null ? $data['from'] : $entries->first()->started_at->toDateString(),
+                    $ids === null ? $data['to'] : $entries->last()->started_at->toDateString(),
+                ),
                 'show_signature' => true,
                 'seller' => $profile->snapshot(),
                 'buyer' => $project->client->snapshot(),
@@ -157,7 +183,7 @@ class ProjectInvoiceController extends Controller
 
         if (is_string($result)) {
             // Typed hours are not refilled: they belonged to the lines as they were before the change.
-            return back()->withInput($request->except('hours'))->with('error', $result);
+            return back()->withInput($request->except('hours', 'durations'))->with('error', $result);
         }
         $invoice = $result;
 
@@ -167,11 +193,25 @@ class ProjectInvoiceController extends Controller
 
     // ---------------------------------------------------------------------
 
-    private function unbilledEntries(Project $project, string $from, string $to)
+    private function entriesInRange(Project $project, string $from, string $to): HasMany
     {
-        return $project->timeEntries()->unbilled()
+        return $project->timeEntries()
             ->startedBetween(Carbon::parse($from)->startOfDay(), Carbon::parse($to)->addDay()->startOfDay())
-            ->orderBy('started_at');
+            ->orderBy('started_at')->orderBy('id');
+    }
+
+    /** Use the same time conversion for the preview and the draft. */
+    private function invoiceLines(Project $project, Collection $entries, array $options): array
+    {
+        return TimeInvoice::lines(
+            $project,
+            $entries,
+            $project->isHourly() ? 'project' : $options['grouping'],
+            (float) $options['rate'],
+            $options['hsn_sac'] ?? null,
+            ($options['is_gst'] ?? false) ? (float) ($options['gst_rate'] ?? 0) : 0,
+            $options['durations'] ?? [],
+        );
     }
 
     /** The profile's next suggested number, skipping any number that is already taken. */
@@ -194,17 +234,23 @@ class ProjectInvoiceController extends Controller
      */
     private function remarks(Project $project, Collection $entries, array $lines, string $from, string $to): string
     {
-        $tracked = round(array_sum(array_map(fn (array $line) => Duration::hours($line['seconds']), $lines)), 2);
+        $seconds = (int) $entries->sum('duration_seconds');
+        $billSeconds = array_sum(array_column($lines, 'bill_seconds'));
         $billed = round(array_sum(array_column($lines, 'qty')), 2);
-        $adjusted = abs($tracked - $billed) >= 0.005 ? ', billed as '.number_format($billed, 2).' h' : '';
+        $adjusted = $billSeconds !== $seconds ? ', billed as '.Duration::clock($billSeconds).' h' : '';
+        if (abs(Duration::hours($billSeconds) - $billed) >= 0.005) {
+            $adjusted = ', billed as '.number_format($billed, 2).' h';
+        }
 
-        return 'Created from '.$entries->count().' time '.str('entry')->plural($entries->count()).' ('.Duration::clock((int) $entries->sum('duration_seconds')).' h tracked'.$adjusted.') on project '
+        return 'Created from '.$entries->count().' time '.str('entry')->plural($entries->count()).' ('.Duration::clock($seconds).' h tracked'.$adjusted.') on project '
             .$project->name.' for '.Carbon::parse($from)->format('d M Y').' to '.Carbon::parse($to)->format('d M Y').'.';
     }
 
     /** Link to this page for another billing cycle, keeping every other option. */
     private function cycleUrl(Project $project, array $options, BillingCycle $cycle): string
     {
+        unset($options['entry_ids']);
+
         return route('projects.invoice', array_merge($options, [
             'project' => $project,
             'from' => $cycle->start->toDateString(),

@@ -684,6 +684,27 @@ tr[data-href] { cursor: pointer; }
 /* Projects list search field; "Hours to bill" column on the bill-project-time page; time entry form column. */
 .project-search { max-width: 200px; }
 .bill-hours-col { width: 8.5rem; }
+.bill-log-list { max-height: min(22rem, 48vh); overflow-y: auto; }
+.bill-log + .bill-log { border-top: 1px solid var(--line); }
+.bill-log-detail[for], .bill-log input { cursor: pointer; }
+.bill-log:has(input:checked) { background: var(--brand-50); }
+.bill-log:has(input):hover, .bill-log:focus-within { background: var(--brand-100); }
+.bill-log.range-start { box-shadow: inset 4px 0 var(--brand); background: var(--brand-100); }
+.bill-log .text-end { max-width: 36%; }
+#invoice-preview { container-type: inline-size; }
+#bill-lines .text-end { white-space: nowrap; }
+#bill-lines [data-line-hours] { min-width: 5rem; }
+@container (max-width: 39rem) {
+    #bill-lines, #bill-lines tbody, #bill-lines tfoot { display: block; }
+    #bill-lines thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #bill-lines tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .5rem; border-top: 1px solid var(--line); }
+    #bill-lines td { padding: .35rem .5rem; border: none; overflow-wrap: anywhere; }
+    #bill-lines .text-end { white-space: normal; }
+    #bill-lines tbody td:first-child { grid-column: 1 / -1; }
+    #bill-lines tbody td:nth-child(even), #bill-lines tfoot td:nth-child(odd) { text-align: left !important; }
+    #bill-lines td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; font-weight: 500; color: var(--muted); margin-bottom: .35rem; }
+    #bill-lines [data-line-hours] { max-width: 9rem; margin-left: auto; }
+}
 .time-form-col { max-width: 680px; }
 /* First-project callout: brand hairline on the card surface, like the time cards around it. */
 .tt-callout {

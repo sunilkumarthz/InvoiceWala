@@ -31,15 +31,6 @@ class Project extends Model
         self::BILLING_FIXED_COST => 'Fixed Cost',
     ];
 
-    /** Billing increments: each time entry is rounded up to this many minutes on the invoice. */
-    public const ROUNDING = [
-        0 => 'Exact time',
-        6 => 'Up to 6 minutes (0.1 hour)',
-        15 => 'Up to 15 minutes',
-        30 => 'Up to 30 minutes',
-        60 => 'Up to 1 hour',
-    ];
-
     protected $fillable = [
         'client_id', 'profile_id', 'name', 'code', 'billing_type',
         'hourly_rate', 'monthly_hours', 'monthly_fee', 'fixed_cost',

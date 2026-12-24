@@ -104,7 +104,12 @@
 
 {{-- Entries table --}}
 <div class="card">
-    <div class="card-header">Time Entries</div>
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Time Entries</span>
+        @if ($billingUrl)
+            <a href="{{ $billingUrl }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-receipt me-1"></i>Select logs to bill</a>
+        @endif
+    </div>
     @if ($entries->isEmpty())
         <div class="p-5 text-center text-muted">
             <i class="bi bi-clock display-6 mb-2 d-block"></i>

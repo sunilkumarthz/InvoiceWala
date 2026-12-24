@@ -44,7 +44,6 @@ class ProjectController extends Controller
             'billing_type' => $request->query('billing_type', Project::BILLING_HOURLY),
             'billable' => true,
             'status' => 'active',
-            'rounding_minutes' => 0,
             'billing_cycle_day' => 1,
         ]);
 
@@ -133,7 +132,6 @@ class ProjectController extends Controller
             'monthly_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'fixed_cost' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
             'billable' => ['boolean'],
-            'rounding_minutes' => ['nullable', 'integer', Rule::in(array_keys(Project::ROUNDING))],
             'billing_cycle_day' => ['nullable', 'integer', 'between:1,'.BillingCycle::MAX_DAY],
             'budget_hours' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'status' => ['required', Rule::in(array_keys(Project::STATUSES))],
@@ -143,7 +141,6 @@ class ProjectController extends Controller
         ]);
 
         $data['billable'] = $request->boolean('billable');
-        $data['rounding_minutes'] = (int) ($request->input('rounding_minutes', 0));
         $data['billing_cycle_day'] = (int) ($data['billing_cycle_day'] ?? 1);
         $data['hourly_rate'] = (float) ($request->input('hourly_rate', $request->input('hourly_rate_overtime', 0)));
         unset($data['hourly_rate_overtime']);

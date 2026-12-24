@@ -3,7 +3,7 @@
     $fmtDesc = fn ($text) => preg_replace('/(\d)(st|nd|rd|th)\b/', '$1<sup>$2</sup>', nl2br(e($text)));
     $rates = $invoice->items->pluck('gst_rate')->unique()->values();
     $rateLabel = fn ($divide = 1) => $rates->count() === 1 ? ' @ '.Money::plain($rates->first() / $divide).'%' : '';
-    $showQty = $invoice->is_gst || $invoice->items->contains(fn ($i) => $i->qty != 1);
+    $showQty = isset($billedClock) || $invoice->is_gst || $invoice->items->contains(fn ($i) => $i->qty != 1);
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -122,7 +122,7 @@ sup { font-size: 60%; line-height: 0; vertical-align: super; }
                         @if ($showQty)
                             <div class="sub">
                                 @if ($item->hsn_sac)HSN/SAC: {{ $item->hsn_sac }} &nbsp;&middot;&nbsp; @endif
-                                {{ Money::plain($item->qty) }}{{ $item->unit ? ' '.$item->unit : '' }} &times; &#8377;{{ Money::short($item->rate) }}
+                                {{ $billedClock ?? Money::plain($item->qty) }}{{ $item->unit ? ' '.$item->unit : '' }} &times; &#8377;{{ Money::short($item->rate) }}
                                 @if ($invoice->is_gst) &nbsp;&middot;&nbsp; GST {{ Money::plain($item->gst_rate) }}%@if ($item->cess_rate > 0) + Cess {{ Money::plain($item->cess_rate) }}%@endif @endif
                             </div>
                         @endif

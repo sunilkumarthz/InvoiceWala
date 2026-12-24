@@ -558,22 +558,9 @@
                         </div>
                     </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label small">Time Rounding</label>
-                            <select name="rounding_minutes" class="form-select form-select-sm">
-                                <option value="0">Exact time</option>
-                                <option value="15">Up to 15 minutes</option>
-                                <option value="30">Up to 30 minutes</option>
-                                <option value="60">Up to 1 hour</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 d-flex align-items-center">
-                            <div class="form-check pt-3">
-                                <input type="checkbox" name="billable" value="1" id="qp-billable" class="form-check-input" checked>
-                                <label class="form-check-label small fw-medium" for="qp-billable">Enable time tracking</label>
-                            </div>
-                        </div>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="billable" value="1" id="qp-billable" class="form-check-input" checked>
+                        <label class="form-check-label small fw-medium" for="qp-billable">Enable time tracking</label>
                     </div>
                     <input type="hidden" name="status" value="active">
                 </div>

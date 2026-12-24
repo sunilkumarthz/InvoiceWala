@@ -12,6 +12,8 @@ use Illuminate\Support\Str;
  */
 class TimeInvoice
 {
+    private const SECONDS_PER_HUNDREDTH = 36;
+
     public const GROUPING = [
         'task' => 'One line per task',
         'day' => 'One line per day',
@@ -20,12 +22,14 @@ class TimeInvoice
     ];
 
     /**
-     * Each entry is rounded up to the project's billing increment before it is added to a line.
+     * Sum tracked seconds before converting to decimal invoice quantities.
+     * Only manual edits change the hours billed.
      *
      * @param  Collection<int, TimeEntry>  $entries
-     * @return list<array{key: string, description: string, hsn_sac: ?string, qty: float, unit: string, rate: float, gst_rate: float, cess_rate: float, seconds: int, entries: int}>
+     * @param  array<string, string>  $durations  Line key to hours and minutes
+     * @return list<array{key: string, description: string, hsn_sac: ?string, qty: float, unit: string, rate: float, gst_rate: float, cess_rate: float, seconds: int, bill_seconds: int, entries: int}>
      */
-    public static function lines(Project $project, Collection $entries, string $grouping, float $rate, ?string $hsnSac = null, float $gstRate = 0): array
+    public static function lines(Project $project, Collection $entries, string $grouping, float $rate, ?string $hsnSac = null, float $gstRate = 0, array $durations = []): array
     {
         $grouping = array_key_exists($grouping, self::GROUPING) ? $grouping : 'task';
         $sorted = $entries->sortBy(fn (TimeEntry $e) => $e->started_at->getTimestamp())->values();
@@ -38,27 +42,44 @@ class TimeInvoice
         });
 
         $lines = [];
+        $remainders = [];
         foreach ($groups as $groupKey => $group) {
-            $seconds = $group->sum(fn (TimeEntry $e) => Duration::roundUp($e->duration_seconds, $project->rounding_minutes));
+            $key = md5($grouping.'|'.$groupKey);
+            $seconds = (int) $group->sum('duration_seconds');
+            $edited = isset($durations[$key]) ? Duration::parseClock($durations[$key]) : null;
+            // Unchanged H:MM fields must retain sub-minute time across all the logs.
+            $billSeconds = $edited === null || intdiv($edited, 60) === intdiv($seconds, 60) ? $seconds : $edited;
+            $remainders[] = $billSeconds % self::SECONDS_PER_HUNDREDTH;
             $lines[] = [
-                'key' => md5($grouping.'|'.$groupKey),
+                'key' => $key,
                 'description' => Str::limit(self::describe($project, $group, $grouping), 1990),
                 'hsn_sac' => $hsnSac ?: null,
-                'qty' => Duration::hours($seconds),
+                'qty' => intdiv($billSeconds, self::SECONDS_PER_HUNDREDTH) / 100.0,
                 'unit' => 'hrs',
                 'rate' => round($rate, 2),
                 'gst_rate' => $gstRate,
                 'cess_rate' => 0,
                 'seconds' => $seconds,
+                'bill_seconds' => $billSeconds,
                 'entries' => $group->count(),
             ];
+        }
+
+        // Invoice quantities have two decimals. Give the remaining hundredths to the
+        // largest fractions so regrouping logs never changes the total hours.
+        $extra = (int) round(array_sum($remainders) / self::SECONDS_PER_HUNDREDTH);
+        if ($extra > 0) {
+            arsort($remainders, SORT_NUMERIC);
+            foreach (array_slice(array_keys($remainders), 0, $extra) as $index) {
+                $lines[$index]['qty'] = round($lines[$index]['qty'] + 0.01, 2);
+            }
         }
 
         return $lines;
     }
 
     /**
-     * Replaces the tracked hours of a line with the hours typed on the Bill time page.
+     * Older Bill Time forms submitted decimal hours rather than clock durations.
      * Lines are matched by key, so a typed value never lands on another line.
      *
      * @param  list<array<string, mixed>>  $lines

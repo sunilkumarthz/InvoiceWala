@@ -72,6 +72,12 @@ class TimeEntry extends Model
         return $this->invoice_id !== null;
     }
 
+    /** In-memory counterpart of scopeUnbilled for the hourly log picker. */
+    public function canBeBilled(): bool
+    {
+        return $this->billable && ! $this->isRunning() && ! $this->isLocked();
+    }
+
     /** Seconds worked so far: the stored duration, or the time since the start for a running timer. */
     public function elapsedSeconds(?CarbonInterface $now = null): int
     {

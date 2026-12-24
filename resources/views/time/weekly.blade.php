@@ -83,7 +83,12 @@
 
 {{-- Weeks --}}
 <div class="card">
-    <div class="card-header">Hours and Tasks by Week</div>
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Hours and Tasks by Week</span>
+        @if ($billingUrl)
+            <a href="{{ $billingUrl }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-receipt me-1"></i>Select logs to bill</a>
+        @endif
+    </div>
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead>

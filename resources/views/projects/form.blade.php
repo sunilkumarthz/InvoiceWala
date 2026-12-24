@@ -147,7 +147,7 @@
                     </div>
 
                     <div class="row g-3 mb-3">
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label req" for="p-status">Status</label>
                             <select name="status" id="p-status" class="form-select @error('status') is-invalid @enderror" required>
                                 @foreach (\App\Models\Project::STATUSES as $k => $label)
@@ -156,16 +156,7 @@
                             </select>
                             @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label" for="p-rounding">Billing Rounding</label>
-                            <select name="rounding_minutes" id="p-rounding" class="form-select @error('rounding_minutes') is-invalid @enderror">
-                                @foreach (\App\Models\Project::ROUNDING as $mins => $label)
-                                    <option value="{{ $mins }}" {{ old('rounding_minutes', $project->rounding_minutes ?? 0) == $mins ? 'selected' : '' }}>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            <div class="form-text">Round up time when billed</div>
-                        </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label" for="p-cycle">Billing Cycle Starts On</label>
                             <select name="billing_cycle_day" id="p-cycle" class="form-select @error('billing_cycle_day') is-invalid @enderror">
                                 @foreach (\App\Support\BillingCycle::dayOptions() as $day => $label)
@@ -175,7 +166,7 @@
                             @error('billing_cycle_day')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             <div class="form-text">Default dates when you bill time</div>
                         </div>
-                        <div class="col-md-3 d-flex align-items-center">
+                        <div class="col-md-4 d-flex align-items-center">
                             <div class="form-check pt-3">
                                 <input type="checkbox" name="billable" value="1" id="p-billable" class="form-check-input" {{ old('billable', $project->billable ?? true) ? 'checked' : '' }}>
                                 <label class="form-check-label fw-medium" for="p-billable">Time Tracking Active</label>

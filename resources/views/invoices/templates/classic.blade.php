@@ -117,7 +117,7 @@
                 <td>{{ $i + 1 }}</td>
                 <td class="l">{!! nl2br(e($item->description)) !!}</td>
                 @if ($gst)<td>{{ $item->hsn_sac }}</td>@endif
-                <td>{{ Money::plain($item->qty) }}@if ($item->unit)<div class="rate">{{ $item->unit }}</div>@endif</td>
+                <td>{{ $billedClock ?? Money::plain($item->qty) }}@if ($item->unit)<div class="rate">{{ $item->unit }}</div>@endif</td>
                 <td>{{ Money::plain($item->rate) }}</td>
                 @foreach ($taxCols as $key => $label)
                     <td>{{ number_format($item->$key, 2, '.', '') }}<div class="rate">{{ Money::plain($key === 'igst' ? $item->gst_rate : $item->gst_rate / 2) }}%</div></td>

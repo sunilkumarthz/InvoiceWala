@@ -7,12 +7,14 @@
 @endsection
 
 @section('content')
+@php $hourly = $project->isHourly(); @endphp
 <div class="row g-3">
-    <div class="col-lg-4">
+    <div class="{{ $hourly ? 'col-lg-7 col-xl-8' : 'col-lg-5 col-xl-4' }}">
         <div class="card">
-            <div class="card-header">Billing Options</div>
+            <div class="card-header">{{ $hourly ? 'Billing Period' : 'Billing Options' }}</div>
             <div class="card-body">
-                <form method="GET" action="{{ route('projects.invoice', $project) }}" id="options-form">
+                <form method="GET" action="{{ route('projects.invoice', $project) }}" id="options-form" @class(['row g-3' => $hourly])>
+                    @unless ($hourly)
                     <div class="mb-3">
                         <label class="form-label" for="opt-profile">Business Profile</label>
                         <select name="profile_id" id="opt-profile" class="form-select form-select-sm" data-autosubmit>
@@ -22,7 +24,8 @@
                         </select>
                     </div>
 
-                    <div class="mb-3">
+                    @endunless
+                    <div class="{{ $hourly ? 'col-sm-5' : 'mb-3' }}">
                         <label class="form-label" for="opt-cycle">Billing Cycle Starts On</label>
                         {{-- A new cycle day clears the dates, so the page opens on the cycle with the oldest unbilled time. --}}
                         <select name="cycle_day" id="opt-cycle" class="form-select form-select-sm"
@@ -34,9 +37,12 @@
                         @if ($options['cycle_day'] !== ($project->billing_cycle_day ?: 1))
                             <div class="form-text">Only for this bill. Change the project to keep it.</div>
                         @endif
+                        @if ($hourly)
+                            <div class="mt-2 small"><span class="badge {{ $isWholeCycle ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis' }}">{{ $isWholeCycle ? 'Full cycle' : 'Custom dates' }}</span></div>
+                        @endif
                     </div>
-
-                    <div class="mb-3">
+                    <div class="{{ $hourly ? 'col-sm-7' : 'mb-3' }}">
+                        @unless ($hourly)
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="form-label mb-0">Billing Period</span>
                             @if ($isWholeCycle)
@@ -45,9 +51,10 @@
                                 <span class="badge bg-warning-subtle text-warning-emphasis">Custom dates</span>
                             @endif
                         </div>
+                        @endunless
                         <div class="btn-group btn-group-sm w-100 mb-2" role="group" aria-label="Billing cycle">
                             <a href="{{ $cycleLinks['previous'] }}" class="btn btn-outline-secondary" title="Previous cycle"><i class="bi bi-chevron-left"></i></a>
-                            <a href="{{ $cycleLinks['current'] }}" class="btn btn-outline-secondary flex-grow-1">{{ $cycle->label() }}</a>
+                            <a href="{{ $cycleLinks['current'] }}" class="btn btn-outline-secondary flex-grow-1">{{ $isWholeCycle ? $cycle->label() : 'Current cycle' }}</a>
                             <a href="{{ $cycleLinks['next'] }}" class="btn btn-outline-secondary" title="Next cycle"><i class="bi bi-chevron-right"></i></a>
                         </div>
                         <div class="row g-2">
@@ -60,9 +67,12 @@
                                 <input type="date" name="to" id="opt-to" value="{{ $options['to'] }}" class="form-control form-control-sm" data-autosubmit>
                             </div>
                         </div>
-                        <div class="form-text">The middle button opens the current cycle. Pick any dates for a custom period.</div>
+                        @unless ($hourly)
+                            <div class="form-text">The middle button opens the current cycle. Pick any dates for a custom period.</div>
+                        @endunless
                     </div>
 
+                    @unless ($hourly)
                     <div class="mb-3">
                         <label class="form-label" for="opt-grouping">Grouping</label>
                         <select name="grouping" id="opt-grouping" class="form-select form-select-sm" data-autosubmit>
@@ -73,7 +83,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label" for="opt-rate">{{ $project->isFixedCost() ? 'Project Fee / Cost (₹)' : ($project->isMonthlyHours() ? 'Retainer / Overtime Rate (₹)' : 'Hourly Rate (₹)') }}</label>
+                        <label class="form-label" for="opt-rate">{{ $project->isFixedCost() ? 'Project Fee / Cost (₹)' : 'Retainer / Overtime Rate (₹)' }}</label>
                         <input type="number" step="0.01" min="0" name="rate" id="opt-rate" value="{{ $options['rate'] }}" class="form-control form-control-sm" data-autosubmit>
                     </div>
 
@@ -86,14 +96,16 @@
                         <input type="checkbox" name="is_gst" value="1" id="opt-gst" class="form-check-input" {{ $options['is_gst'] ? 'checked' : '' }} data-autosubmit>
                         <label class="form-check-label" for="opt-gst">Apply GST ({{ rtrim(rtrim(number_format($options['gst_rate'], 2), '0'), '.') }}%)</label>
                     </div>
+                    @endunless
                 </form>
             </div>
         </div>
-    </div>
-
-    <div class="col-lg-8">
+    @unless ($hourly)
+        </div>
+        <div class="col-lg-7 col-xl-8">
+    @endunless
         @if ($outsideRange > 0)
-            <div class="alert alert-info d-flex justify-content-between align-items-center gap-2 py-2 small">
+            <div @class(['alert alert-info d-flex justify-content-between align-items-center gap-2 py-2 small', 'mt-3' => $hourly])>
                 <span><i class="bi bi-info-circle me-1"></i>{{ $outsideRange }} more unbilled time {{ str('entry')->plural($outsideRange) }} {{ $outsideRange === 1 ? 'is' : 'are' }} outside these dates.</span>
                 @if ($cycleLinks['oldest'])
                     <a href="{{ $cycleLinks['oldest'] }}" class="btn btn-sm btn-outline-primary text-nowrap">Show oldest</a>
@@ -101,22 +113,33 @@
             </div>
         @endif
 
-        <div class="card mb-3">
-            <div class="card-header d-flex justify-content-between align-items-center">
+        @if ($hourly)
+            @include('projects._hourly-invoice')
+        @else
+        <div class="card mb-3" id="invoice-preview">
+            <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
                 <span>Invoice Lines Preview</span>
-                <span class="badge bg-secondary-subtle text-secondary">{{ Duration::clock($seconds) }} hours tracked</span>
+                @if ($lines)
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-secondary-subtle text-secondary">{{ Duration::clock($seconds) }} hours tracked</span>
+                        <span class="badge bg-primary-subtle text-primary" id="bill-quantity">{{ Duration::clock($seconds) }} h to bill</span>
+                    </div>
+                @endif
             </div>
             <div class="card-body p-0">
                 @if (empty($lines))
-                    <div class="p-4 text-center text-muted">No unbilled time entries found in this date range. Time that is already on an invoice is not shown.</div>
+                    <div class="p-4 text-center text-muted">No finished, unbilled time is available to bill in this date range.</div>
                 @else
+                    <div class="px-3 py-2 small text-muted border-bottom" id="bill-duration-help">
+                        Enter hours and minutes as 1:30 or 1.30. Every 60 minutes adds an hour. Unchanged lines keep the tracked seconds.
+                    </div>
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0" id="bill-lines" data-gst-rate="{{ $options['is_gst'] ? $options['gst_rate'] : 0 }}">
                             <thead>
                                 <tr class="small text-muted">
                                     <th>Description</th>
-                                    <th class="text-end">Tracked</th>
-                                    <th class="text-end bill-hours-col">Hours to bill</th>
+                                    <th class="text-end">Tracked <span class="text-nowrap">(h:mm)</span></th>
+                                    <th class="text-end bill-hours-col">Hours to bill<br>(h:mm)</th>
                                     <th class="text-end">Rate</th>
                                     <th class="text-end">Amount</th>
                                 </tr>
@@ -124,28 +147,30 @@
                             <tbody>
                                 @foreach ($lines as $line)
                                     <tr>
-                                        <td>
+                                        <td class="text-break">
                                             <div class="fw-medium">{{ $line['description'] }}</div>
                                             <div class="small text-muted">{{ $line['entries'] }} time {{ str('entry')->plural($line['entries']) }}</div>
                                         </td>
-                                        <td class="text-end text-nowrap text-muted">{{ $line['qty'] }} h</td>
-                                        <td class="text-end">
+                                        <td class="text-end text-muted" data-label="Tracked (h:mm)">{{ Duration::clock($line['seconds']) }} h</td>
+                                        <td class="text-end position-relative" data-label="Hours to bill (h:mm)">
                                             <label class="visually-hidden" for="hours-{{ $line['key'] }}">Hours to bill for {{ $line['description'] }}</label>
-                                            <input type="number" step="0.01" min="0" max="99999" form="create-invoice-form"
-                                                   name="hours[{{ $line['key'] }}]" id="hours-{{ $line['key'] }}"
-                                                   value="{{ old('hours.'.$line['key'], $line['qty']) }}"
+                                            @php $typed = old('durations.'.$line['key']); @endphp
+                                            <input type="text" inputmode="decimal" maxlength="8" required form="create-invoice-form"
+                                                   name="durations[{{ $line['key'] }}]" id="hours-{{ $line['key'] }}"
+                                                   aria-describedby="bill-duration-help" data-seconds="{{ $line['seconds'] }}"
+                                                   value="{{ is_string($typed) ? $typed : Duration::clock($line['seconds']) }}"
                                                    data-line-hours data-rate="{{ $line['rate'] }}" data-amount="amount-{{ $line['key'] }}"
-                                                   class="form-control form-control-sm text-end @error('hours.'.$line['key']) is-invalid @enderror">
+                                                   class="form-control form-control-sm text-end tabular @error('durations.'.$line['key']) is-invalid @enderror">
                                         </td>
-                                        <td class="text-end text-nowrap">₹{{ Money::inr($line['rate']) }}</td>
-                                        <td class="text-end fw-semibold text-nowrap" id="amount-{{ $line['key'] }}">₹{{ Money::inr(round($line['qty'] * $line['rate'], 2)) }}</td>
+                                        <td class="text-end" data-label="Rate">₹{{ Money::inr($line['rate']) }}</td>
+                                        <td class="text-end fw-semibold" data-label="Amount" id="amount-{{ $line['key'] }}">₹{{ Money::inr(round($line['qty'] * $line['rate'], 2)) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                             <tfoot class="table-light fw-bold">
                                 <tr>
                                     <td colspan="2" class="text-end">Hours to bill</td>
-                                    <td class="text-end" id="bill-hours">{{ number_format(array_sum(array_column($lines, 'qty')), 2) }} h</td>
+                                    <td class="text-end" id="bill-hours">{{ Duration::clock($seconds) }} h</td>
                                     <td class="text-end">Subtotal</td>
                                     <td class="text-end" id="bill-subtotal">₹{{ Money::inr($totals['subtotal'] ?? 0) }}</td>
                                 </tr>
@@ -166,7 +191,7 @@
             </div>
             @if (!empty($lines))
                 <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span class="small text-muted">{{ count($entries) }} time {{ str('entry')->plural(count($entries)) }} will be marked as billed and will not show on the next bill. Change the hours above to round them off.</span>
+                    <span class="small text-muted">{{ count($entries) }} time {{ str('entry')->plural(count($entries)) }} will be marked as billed. Editing hours changes the charge only.</span>
                     <form method="POST" action="{{ route('projects.invoice.store', $project) }}" id="create-invoice-form">
                         @csrf
                         @foreach ($options as $k => $v)
@@ -178,41 +203,16 @@
                 </div>
             @endif
         </div>
+        @endif
     </div>
+    @if ($logs?->isNotEmpty())
+        <aside class="col-lg-5 col-xl-4">
+            @include('projects._time-logs')
+        </aside>
+    @endif
 </div>
 @endsection
 
 @push('scripts')
-<script nonce="{{ Vite::cspNonce() }}">
-    // Recalculates line amounts and totals as hours are typed. The server repeats the same sums when saving.
-    (function () {
-        const inputs = document.querySelectorAll('[data-line-hours]');
-        const table = document.getElementById('bill-lines');
-        if (!inputs.length || !table) {
-            return;
-        }
-        const gstRate = parseFloat(table.dataset.gstRate) || 0;
-        const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
-        const money = (n) => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        const setText = (id, text) => { const el = document.getElementById(id); if (el) { el.textContent = text; } };
-
-        function recalculate() {
-            let hours = 0, subtotal = 0, tax = 0;
-            inputs.forEach((input) => {
-                const qty = round2(Math.max(0, parseFloat(input.value) || 0));
-                const amount = round2(qty * (parseFloat(input.dataset.rate) || 0));
-                hours += qty;
-                subtotal += amount;
-                tax += round2(amount * gstRate / 100);
-                setText(input.dataset.amount, money(amount));
-            });
-            setText('bill-hours', round2(hours).toFixed(2) + ' h');
-            setText('bill-subtotal', money(round2(subtotal)));
-            setText('bill-tax', money(round2(tax)));
-            setText('bill-total', money(round2(subtotal + tax)));
-        }
-
-        inputs.forEach((input) => input.addEventListener('input', recalculate));
-    })();
-</script>
+    <script src="{{ asset('js/bill-time.js') }}?v={{ @filemtime(public_path('js/bill-time.js')) }}"></script>
 @endpush

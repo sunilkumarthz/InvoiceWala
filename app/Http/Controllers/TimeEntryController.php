@@ -36,6 +36,7 @@ class TimeEntryController extends Controller
         return view('time.index', [
             'period' => $period,
             'entries' => $entries,
+            'billingUrl' => $this->billingUrl($request, $entries, $period->start, $period->lastDay()),
             'summary' => $this->summary($entries),
             'byProject' => $this->byProject($entries),
             'byDay' => $this->byDay($entries, $period),
@@ -83,6 +84,7 @@ class TimeEntryController extends Controller
         return view('time.weekly', [
             'report' => $report,
             'weeks' => $weeks,
+            'billingUrl' => $this->billingUrl($request, $entries, $report->from, $report->to),
             'total' => array_sum(array_column($weeks, 'seconds')),
             'billable' => array_sum(array_column($weeks, 'billable_seconds')),
             'count' => $entries->count(),
@@ -202,6 +204,17 @@ class TimeEntryController extends Controller
     {
         return $this->filteredQuery($request, $report->from, $report->end())
             ->with('project.client:id,name')->orderBy('started_at')->get();
+    }
+
+    /** Open the hourly project's logs for the exact dates shown on the report. */
+    private function billingUrl(Request $request, Collection $entries, CarbonInterface $from, CarbonInterface $to): ?string
+    {
+        $project = $entries->first()?->project;
+        if (! $request->integer('project_id') || ! $project?->isHourly()) {
+            return null;
+        }
+
+        return route('projects.invoice', ['project' => $project, 'from' => $from->toDateString(), 'to' => $to->toDateString()]);
     }
 
     /** Entries that started inside [$from, $to), narrowed by the project, client and billing filters. */

@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Profile;
 use App\Support\DueDate;
+use App\Support\Duration;
 use App\Support\IndianStates;
 use App\Support\InvoiceCalculator;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -303,11 +304,25 @@ class InvoiceController extends Controller
     {
         return view('invoices.form', [
             'invoice' => $invoice,
+            'billedClock' => $invoice->exists ? $this->billedClock($invoice) : null,
             'items' => old('items', $items),
             'profiles' => $profiles,
             'clients' => Client::orderBy('name')->get(),
             'states' => IndianStates::names(),
         ]);
+    }
+
+    /** Show the tracked minutes while the quantity is unchanged, even with sub-minute logs. */
+    private function billedClock(Invoice $invoice): ?string
+    {
+        if ($invoice->items->count() !== 1 || $invoice->items->first()->unit !== 'hrs') {
+            return null;
+        }
+
+        $qty = $invoice->items->first()->qty;
+        $seconds = (int) $invoice->timeEntries()->sum('duration_seconds');
+
+        return Duration::clock($qty === Duration::hours($seconds) ? $seconds : (int) round($qty * 60) * 60);
     }
 
     private function renderData(Invoice $invoice, bool $forPdf): array
@@ -317,6 +332,7 @@ class InvoiceController extends Controller
 
         return [
             'invoice' => $invoice,
+            'billedClock' => $this->billedClock($invoice),
             'seller' => $invoice->seller ?? $invoice->profile->snapshot(),
             'buyer' => $invoice->buyer ?? $invoice->client->snapshot(),
             'logo' => Profile::dataUri($invoice->profile->logo_path),
