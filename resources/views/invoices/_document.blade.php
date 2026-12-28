@@ -3,7 +3,7 @@
 <div class="d-flex flex-wrap gap-2 mb-3">
     <a href="{{ route('invoices.pdf', $doc) }}" class="btn btn-dark btn-sm"><i class="bi bi-download"></i> Download PDF</a>
     <a href="{{ route('invoices.pdf', [$doc, 'inline' => 1]) }}" target="_blank" rel="noopener" class="btn btn-light btn-sm"><i class="bi bi-box-arrow-up-right"></i> Open PDF</a>
-    <button type="button" class="btn btn-light btn-sm" data-print-frame="#preview-{{ $doc->id }}"><i class="bi bi-printer"></i> Print</button>
+    <button type="button" class="btn btn-light btn-sm" data-print-frame="#preview-{{ $doc->id }}" data-print-title="{{ pathinfo($doc->fileName(), PATHINFO_FILENAME) }}"><i class="bi bi-printer"></i> Print</button>
     <a href="{{ route('invoices.edit', $doc) }}" class="btn btn-light btn-sm"><i class="bi bi-pencil"></i> Edit {{ $kind }}</a>
     <a href="{{ route('invoices.create', ['from' => $doc->id]) }}" class="btn btn-light btn-sm"><i class="bi bi-copy"></i> Duplicate</a>
     <form method="POST" action="{{ route('invoices.destroy', $doc) }}" class="ms-auto"

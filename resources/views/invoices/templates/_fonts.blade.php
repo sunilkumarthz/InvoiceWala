@@ -9,7 +9,10 @@ body { font-family: 'NotoSans', 'DejaVu Sans', sans-serif; color: #222; line-hei
 .sheet { background: #fff; position: relative; }
 @if (! $forPdf)
 .sheet { width: 595pt; min-height: 842pt; margin: 20px auto; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
-@media print { body { background: #fff; } .sheet { margin: 0; box-shadow: none; } }
+@media print {
+    html, body { background: #fff; zoom: 1 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet { width: 210mm; min-height: 296.5mm; margin: 0 auto; box-shadow: none; }
+}
 @endif
 table { border-collapse: collapse; }
 p { margin: 0; }

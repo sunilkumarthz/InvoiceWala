@@ -18,7 +18,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>{{ $invoice->title }} {{ $invoice->number }}</title>
+<title>{{ pathinfo($invoice->fileName(), PATHINFO_FILENAME) }}</title>
 <style>
 @include('invoices.templates._fonts')
 .sheet { padding: {{ $forPdf ? 22 : 52 }}pt 45pt {{ $forPdf ? 0 : 70 }}pt 45pt; font-size: 9pt; color: #333; }

@@ -162,14 +162,26 @@
         sync();
     });
 
-    // Print the invoice preview iframe: <button data-print-frame="#iframeId">
+    // Print the invoice preview iframe: <button data-print-frame="#iframeId" data-print-title="Invoice-123">
     document.querySelectorAll('[data-print-frame]').forEach(function (b) {
         b.addEventListener('click', function () {
             var f = document.querySelector(b.dataset.printFrame);
             if (!f) return;
-            if (!f.src && f.dataset.src) { f.src = f.dataset.src; f.addEventListener('load', function () { f.contentWindow.print(); }, { once: true }); return; }
-            f.contentWindow.focus();
-            f.contentWindow.print();
+            var printNow = function () {
+                var oldTitle = document.title;
+                var newTitle = b.dataset.printTitle;
+                if (newTitle) document.title = newTitle;
+                var restore = function () { document.title = oldTitle; };
+                if (newTitle) {
+                    document.title = newTitle;
+                    window.addEventListener('afterprint', restore, { once: true });
+                    f.contentWindow.addEventListener('afterprint', restore, { once: true });
+                }
+                f.contentWindow.focus();
+                f.contentWindow.print();
+            };
+            if (!f.src && f.dataset.src) { f.src = f.dataset.src; f.addEventListener('load', printNow, { once: true }); return; }
+            printNow();
         });
     });
 
